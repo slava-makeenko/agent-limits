@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "What the panel and settings windows may use: the app's own commands and events only.",
+  "windows": ["panel", "settings"],
+  "permissions": ["core:default"]
+}
