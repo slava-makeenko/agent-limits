@@ -1,0 +1,12 @@
+[package]
+name = "limits-domain"
+description = "Entities and rules of agent-limits: accounts, usage windows, thresholds, alerts. No I/O."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+
+[lints]
+workspace = true
