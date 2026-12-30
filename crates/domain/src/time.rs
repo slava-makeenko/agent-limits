@@ -39,7 +39,10 @@ mod tests {
 
     #[test]
     fn converts_fractional_seconds() {
-        assert_eq!(Timestamp::from_secs_f64(1.5), Some(Timestamp::from_millis(1500)));
+        assert_eq!(
+            Timestamp::from_secs_f64(1.5),
+            Some(Timestamp::from_millis(1500))
+        );
         assert_eq!(Timestamp::from_secs_f64(f64::NAN), None);
         assert_eq!(Timestamp::from_secs_f64(f64::INFINITY), None);
     }

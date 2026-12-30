@@ -120,6 +120,9 @@ mod tests {
     #[test]
     fn caps_label_length() {
         let long = "й".repeat(100);
-        assert_eq!(normalize_label(&long).unwrap().chars().count(), MAX_LABEL_CHARS);
+        assert_eq!(
+            normalize_label(&long).unwrap().chars().count(),
+            MAX_LABEL_CHARS
+        );
     }
 }

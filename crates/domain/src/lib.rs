@@ -17,6 +17,6 @@ pub use level::{InvalidThresholds, Level, Thresholds};
 pub use provider::ProviderKind;
 pub use time::Timestamp;
 pub use usage::{
-    AccountIdentity, AccountUsage, FIVE_HOURS, HeadlineRule, SnapshotSource, UsageError, UsageSnapshot,
-    UsageWindow, WEEK,
+    AccountIdentity, AccountUsage, FIVE_HOURS, HeadlineRule, SnapshotSource, UsageError,
+    UsageSnapshot, UsageWindow, WEEK,
 };

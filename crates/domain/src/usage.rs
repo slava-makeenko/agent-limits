@@ -244,19 +244,34 @@ mod tests {
     fn headline_picks_tightest_current_window() {
         let s = snapshot(
             0,
-            vec![window(FIVE_HOURS, 20.0, Some(10_000)), window(WEEK, 97.0, Some(20_000))],
+            vec![
+                window(FIVE_HOURS, 20.0, Some(10_000)),
+                window(WEEK, 97.0, Some(20_000)),
+            ],
         );
-        assert_eq!(s.headline(at(0), HeadlineRule::Tightest).unwrap().minutes, WEEK);
-        assert_eq!(s.headline(at(0), HeadlineRule::Short).unwrap().minutes, FIVE_HOURS);
+        assert_eq!(
+            s.headline(at(0), HeadlineRule::Tightest).unwrap().minutes,
+            WEEK
+        );
+        assert_eq!(
+            s.headline(at(0), HeadlineRule::Short).unwrap().minutes,
+            FIVE_HOURS
+        );
         // After a reset the old share no longer counts.
-        assert_eq!(s.headline(at(15_000), HeadlineRule::Short).unwrap().minutes, WEEK);
+        assert_eq!(
+            s.headline(at(15_000), HeadlineRule::Short).unwrap().minutes,
+            WEEK
+        );
         assert_eq!(s.headline(at(20_000), HeadlineRule::Tightest), None);
     }
 
     #[test]
     fn short_rule_falls_back_to_any_window() {
         let s = snapshot(0, vec![window(WEEK, 40.0, None)]);
-        assert_eq!(s.headline(at(0), HeadlineRule::Short).unwrap().minutes, WEEK);
+        assert_eq!(
+            s.headline(at(0), HeadlineRule::Short).unwrap().minutes,
+            WEEK
+        );
     }
 
     #[test]
@@ -273,8 +288,15 @@ mod tests {
     fn older_snapshot_does_not_replace_newer() {
         let mut usage = AccountUsage::default();
         usage.record(at(5), Ok(snapshot(5, vec![window(300, 10.0, None)])));
-        assert!(usage.record(at(6), Ok(snapshot(3, vec![window(300, 90.0, None)]))).is_none());
-        assert_eq!(usage.snapshot.as_ref().unwrap().windows[0].used_percent, 10.0);
+        assert!(
+            usage
+                .record(at(6), Ok(snapshot(3, vec![window(300, 90.0, None)])))
+                .is_none()
+        );
+        assert_eq!(
+            usage.snapshot.as_ref().unwrap().windows[0].used_percent,
+            10.0
+        );
         assert_eq!(usage.error, None);
     }
 

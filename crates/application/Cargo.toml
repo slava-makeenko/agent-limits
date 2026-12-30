@@ -1,0 +1,19 @@
+[package]
+name = "limits-application"
+description = "Use cases and ports of agent-limits: refreshing, accounts, onboarding, alerts."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+limits-domain.workspace = true
+async-trait.workspace = true
+futures.workspace = true
+log.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true }
+
+[lints]
+workspace = true

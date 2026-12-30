@@ -157,7 +157,9 @@ mod tests {
 
     fn snap(used: f64, reset: i64) -> UsageSnapshot {
         UsageSnapshot {
-            windows: vec![UsageWindow::new(None, 300, used, Some(Timestamp::from_millis(reset))).unwrap()],
+            windows: vec![
+                UsageWindow::new(None, 300, used, Some(Timestamp::from_millis(reset))).unwrap(),
+            ],
             measured_at: Timestamp::from_millis(0),
             source: SnapshotSource::Live,
             identity: None,
@@ -181,9 +183,15 @@ mod tests {
     fn each_crossing_alerts_once() {
         let mut memory = AlertMemory::default();
         memory.observe(&id(), &snap(50.0, 1_000), T, NOW);
-        assert_eq!(kinds(&memory.observe(&id(), &snap(75.0, 1_000), T, NOW)), [AlertKind::Warning]);
+        assert_eq!(
+            kinds(&memory.observe(&id(), &snap(75.0, 1_000), T, NOW)),
+            [AlertKind::Warning]
+        );
         assert!(memory.observe(&id(), &snap(80.0, 1_000), T, NOW).is_empty());
-        assert_eq!(kinds(&memory.observe(&id(), &snap(92.0, 1_000), T, NOW)), [AlertKind::Critical]);
+        assert_eq!(
+            kinds(&memory.observe(&id(), &snap(92.0, 1_000), T, NOW)),
+            [AlertKind::Critical]
+        );
         assert!(memory.observe(&id(), &snap(99.0, 1_000), T, NOW).is_empty());
     }
 
@@ -191,7 +199,10 @@ mod tests {
     fn jump_straight_to_critical_is_one_alert() {
         let mut memory = AlertMemory::default();
         memory.observe(&id(), &snap(10.0, 1_000), T, NOW);
-        assert_eq!(kinds(&memory.observe(&id(), &snap(95.0, 1_000), T, NOW)), [AlertKind::Critical]);
+        assert_eq!(
+            kinds(&memory.observe(&id(), &snap(95.0, 1_000), T, NOW)),
+            [AlertKind::Critical]
+        );
     }
 
     #[test]
@@ -200,7 +211,10 @@ mod tests {
         memory.observe(&id(), &snap(10.0, 1_000), T, NOW);
         memory.observe(&id(), &snap(95.0, 1_000), T, NOW);
         let later = Timestamp::from_millis(2_000);
-        assert_eq!(kinds(&memory.observe(&id(), &snap(2.0, 20_000), T, later)), [AlertKind::Restored]);
+        assert_eq!(
+            kinds(&memory.observe(&id(), &snap(2.0, 20_000), T, later)),
+            [AlertKind::Restored]
+        );
     }
 
     #[test]
@@ -209,11 +223,18 @@ mod tests {
         memory.observe(&id(), &snap(10.0, 1_000), T, NOW);
         memory.observe(&id(), &snap(95.0, 1_000), T, NOW);
         assert!(memory.expire(Timestamp::from_millis(999)).is_empty());
-        assert_eq!(kinds(&memory.expire(Timestamp::from_millis(1_000))), [AlertKind::Restored]);
+        assert_eq!(
+            kinds(&memory.expire(Timestamp::from_millis(1_000))),
+            [AlertKind::Restored]
+        );
         assert!(memory.expire(Timestamp::from_millis(5_000)).is_empty());
         // Fresh numbers of the new window afterwards do not restore a second time.
         let later = Timestamp::from_millis(2_000);
-        assert!(memory.observe(&id(), &snap(1.0, 20_000), T, later).is_empty());
+        assert!(
+            memory
+                .observe(&id(), &snap(1.0, 20_000), T, later)
+                .is_empty()
+        );
     }
 
     #[test]
@@ -222,7 +243,11 @@ mod tests {
         memory.observe(&id(), &snap(10.0, 1_000), T, NOW);
         memory.observe(&id(), &snap(75.0, 1_000), T, NOW);
         let loose = Thresholds::new(20, 5).unwrap();
-        assert!(memory.observe(&id(), &snap(75.0, 1_000), loose, NOW).is_empty());
+        assert!(
+            memory
+                .observe(&id(), &snap(75.0, 1_000), loose, NOW)
+                .is_empty()
+        );
     }
 
     #[test]
@@ -231,7 +256,11 @@ mod tests {
         memory.observe(&id(), &snap(80.0, 1_000), T, NOW);
         let mut restored = AlertMemory::from_entries(memory.entries().cloned());
         assert_eq!(restored, memory);
-        assert!(restored.observe(&id(), &snap(85.0, 1_000), T, NOW).is_empty());
+        assert!(
+            restored
+                .observe(&id(), &snap(85.0, 1_000), T, NOW)
+                .is_empty()
+        );
     }
 
     #[test]
