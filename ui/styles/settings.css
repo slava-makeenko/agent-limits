@@ -1,0 +1,228 @@
+.settings {
+  width: 100vw;
+  height: 100vh;
+  background: var(--background);
+  display: flex;
+  flex-direction: column;
+}
+.settings nav {
+  padding: 0 22px;
+  gap: 22px;
+  min-height: 44px;
+  border-bottom: 1px solid var(--border);
+}
+.settings nav button {
+  height: 44px;
+  border-radius: 0;
+  color: var(--muted);
+  border-bottom: 2px solid var(--clear);
+  padding: 0 2px;
+}
+.settings nav [aria-current] {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.settings nav button:hover {
+  color: var(--foreground);
+  background: var(--clear);
+}
+.content,
+.scroll {
+  overflow: auto;
+  flex: 1;
+  min-height: 0;
+}
+.content {
+  padding: 0 24px 20px;
+}
+.managed,
+.provider {
+  padding: 11px 0;
+  border-bottom: 1px solid var(--border);
+}
+.managed .label {
+  max-width: 38%;
+}
+.controls {
+  margin: 5px 0 0 24px;
+  gap: 16px;
+  flex-wrap: wrap;
+  font-size: 12px;
+}
+.controls button {
+  padding: 3px 4px;
+}
+.controls .toggle:nth-child(2) {
+  margin-right: auto;
+}
+.managed [role="alert"] {
+  margin-top: 5px;
+  text-align: right;
+  font-size: 12px;
+}
+.add-form {
+  margin: 17px 0 12px;
+}
+.add-form select {
+  min-width: 130px;
+}
+.content > p {
+  margin-top: 20px;
+}
+.toggle {
+  gap: 6px;
+  cursor: pointer;
+  width: fit-content;
+}
+input[type="checkbox"] {
+  accent-color: var(--accent);
+  margin: 0;
+  flex: none;
+  cursor: pointer;
+}
+.toggle input {
+  appearance: none;
+  border: 0;
+  border-radius: 12px;
+  width: 26px;
+  height: 16px;
+  background: var(--dim);
+  padding: 2px;
+}
+.toggle input::before {
+  content: "";
+  display: block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--background);
+}
+.toggle input:checked {
+  background: var(--accent);
+}
+.toggle input:checked::before {
+  margin-left: 10px;
+}
+.preferences fieldset {
+  display: grid;
+  gap: 12px;
+  padding: 18px 0;
+}
+.preferences fieldset + fieldset {
+  border-top: 1px solid var(--border);
+}
+.choice select {
+  width: 52%;
+}
+.thresholds,
+.kinds {
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.thresholds input {
+  width: 58px;
+  margin-left: 6px;
+}
+.thresholds [aria-invalid="true"] {
+  border-color: var(--critical);
+}
+.kinds {
+  font-size: 12px;
+  color: var(--muted);
+}
+.about {
+  margin-top: 36px;
+}
+.about p {
+  margin: 4px 0 10px;
+}
+.about > .line {
+  margin-top: 24px;
+}
+.wizard {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+  padding: 24px 30px 0;
+}
+.step {
+  font-size: 12px;
+  color: var(--muted);
+  gap: 4px;
+}
+.mark {
+  width: 20px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--raised);
+}
+.mark.active {
+  background: var(--accent);
+}
+.wizard h1 {
+  margin: 18px 0 5px;
+}
+.intro {
+  font-size: 15px;
+  line-height: 1.6;
+  max-width: 510px;
+  margin-top: 12px;
+  color: var(--muted);
+}
+.wizard .scroll {
+  margin-inline: -4px;
+  padding-inline: 4px;
+}
+.wizard .preferences fieldset {
+  padding: 13px 0;
+}
+.actions {
+  padding: 15px 0;
+  flex: none;
+}
+.wizard .actions {
+  border-top: 1px solid var(--border);
+}
+.actions .primary {
+  margin-left: auto;
+  min-width: 96px;
+}
+.discovery p {
+  padding: 12px 0;
+}
+.provider {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.provider:last-child {
+  border: 0;
+}
+.provider .muted,
+.provider code {
+  font-size: 12px;
+  color: var(--muted);
+}
+.provider code {
+  margin-left: 24px;
+  overflow-wrap: anywhere;
+}
+.found,
+.extra {
+  padding-left: 3px;
+}
+.found input:not([type="checkbox"]),
+.extra input {
+  width: 40%;
+  padding: 4px 7px;
+}
+.extra {
+  padding-left: 24px;
+}
+.provider .link {
+  margin-left: 24px;
+  font-size: 12px;
+  width: fit-content;
+  gap: 5px;
+}

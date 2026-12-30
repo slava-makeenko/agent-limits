@@ -15,10 +15,12 @@ export const tauriBackend: Backend = {
   refresh: (accountId) => invoke("refresh", { accountId: accountId ?? null }),
   panelOpened: () => invoke("panel_opened"),
   hidePanel: () => invoke("hide_panel"),
+  fitPanel: (height) => invoke("fit_panel", { height }),
   openSettings: (section) => invoke("open_settings", { section: section ?? null }),
   openUsagePage: (kind) => invoke("open_usage_page", { kind }),
   openUrl: (url) => invoke("open_url", { url }),
   quit: () => invoke("quit"),
+  reportError: (message) => invoke("report_ui_error", { message }),
 
   discover: () => invoke("discover"),
   importAccounts: (accounts) => invoke("import_accounts", { accounts }),

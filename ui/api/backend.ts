@@ -20,10 +20,14 @@ export interface Backend {
   /** The panel became visible: read accounts whose numbers are not fresh. */
   panelOpened(): Promise<void>;
   hidePanel(): Promise<void>;
+  /** The panel's content needs this many CSS pixels of height; the window follows. */
+  fitPanel(height: number): Promise<void>;
   openSettings(section?: SettingsSection): Promise<void>;
   openUsagePage(kind: ProviderKind): Promise<void>;
   openUrl(url: string): Promise<void>;
   quit(): Promise<void>;
+  /** A script error in this window, for the app's log. */
+  reportError(message: string): Promise<void>;
 
   discover(): Promise<Discovery>;
   importAccounts(accounts: ImportRequest[]): Promise<void>;
@@ -47,6 +51,15 @@ export interface Backend {
   onLogin(listener: (event: LoginEvent) => void): Promise<Unsubscribe>;
   /** The core asks the settings window to show a section (e.g. "+" in the panel). */
   onNavigate(listener: (section: SettingsSection) => void): Promise<Unsubscribe>;
+}
+
+/** The section a settings window was opened on (`?section=`), if any. */
+export function initialSection(): SettingsSection | undefined {
+  if (typeof location === "undefined") return undefined;
+  const section = new URLSearchParams(location.search).get("section");
+  return section === "accounts" || section === "general" || section === "about"
+    ? section
+    : undefined;
 }
 
 /** Which window this document renders. */
