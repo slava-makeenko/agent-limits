@@ -173,7 +173,6 @@ fn find_url(line: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::path::PathBuf;
 
     #[test]
     fn finds_links_in_cli_output() {
@@ -201,6 +200,7 @@ mod tests {
     async fn sign_ins_of_one_provider_take_turns() {
         use limits_domain::AccountId;
         use std::os::unix::fs::PermissionsExt;
+        use std::path::PathBuf;
 
         let dir = std::env::temp_dir().join(format!("agent-limits-signin-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
