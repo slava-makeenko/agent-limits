@@ -11,6 +11,7 @@ use limits_application::ports::{SignInError, SignInGateway, SignInProgress};
 use limits_domain::{Account, ProviderKind};
 use tokio::io::{AsyncBufReadExt, BufReader};
 use tokio::process::Child;
+use tokio::sync::Mutex;
 
 use crate::discovery::cli_name;
 use crate::process::{Spec, terminate};
@@ -21,11 +22,25 @@ const LIMIT: Duration = Duration::from_secs(15 * 60);
 
 pub struct CliSignIn {
     tools: Arc<Toolbox>,
+    /// One sign-in per provider at a time: `codex login` listens on a fixed local port,
+    /// so a second one would break the first. Indexed like [`ProviderKind::ALL`].
+    turns: [Mutex<()>; ProviderKind::ALL.len()],
 }
 
 impl CliSignIn {
     pub fn new(tools: Arc<Toolbox>) -> Self {
-        Self { tools }
+        Self {
+            tools,
+            turns: std::array::from_fn(|_| Mutex::new(())),
+        }
+    }
+
+    fn turn(&self, kind: ProviderKind) -> &Mutex<()> {
+        let index = ProviderKind::ALL
+            .iter()
+            .position(|k| *k == kind)
+            .unwrap_or_default();
+        &self.turns[index]
     }
 }
 
@@ -65,6 +80,8 @@ impl SignInGateway for CliSignIn {
             .tools
             .find(cli_name(account.kind))
             .ok_or(SignInError::NotInstalled)?;
+        // Waits for an earlier sign-in of this provider; cancelling drops the wait.
+        let _turn = self.turn(account.kind).lock().await;
         let mut command = spec(account.kind, executable, account).command(self.tools.path_env());
         // stdin stays open and silent: some CLIs stop waiting when it closes.
         command.stdin(Stdio::piped()).stderr(Stdio::piped());
@@ -156,6 +173,7 @@ fn find_url(line: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::path::PathBuf;
 
     #[test]
     fn finds_links_in_cli_output() {
@@ -175,5 +193,50 @@ mod tests {
             None
         );
         assert_eq!(find_url("https:// "), None);
+    }
+
+    /// Two sign-ins of one provider must not run at once (fixed local callback port).
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn sign_ins_of_one_provider_take_turns() {
+        use limits_domain::AccountId;
+        use std::os::unix::fs::PermissionsExt;
+
+        let dir = std::env::temp_dir().join(format!("agent-limits-signin-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let log = dir.join("log");
+        let script = dir.join("codex");
+        std::fs::write(
+            &script,
+            format!(
+                "#!/bin/sh\necho start >> '{0}'\nsleep 0.3\necho end >> '{0}'\n",
+                log.display()
+            ),
+        )
+        .unwrap();
+        std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let gateway = CliSignIn::new(Arc::new(Toolbox::from_dirs([
+            dir.clone(),
+            PathBuf::from("/bin"),
+            PathBuf::from("/usr/bin"),
+        ])));
+        let account = |id: &str| {
+            Account::new(
+                AccountId::new(id).unwrap(),
+                ProviderKind::Codex,
+                Some(dir.clone()),
+            )
+        };
+        let (a, b) = (account("codex-a"), account("codex-b"));
+        let quiet = |_: SignInProgress| {};
+        let (first, second) =
+            tokio::join!(gateway.sign_in(&a, &quiet), gateway.sign_in(&b, &quiet));
+        assert!(first.is_ok() && second.is_ok());
+        let written = std::fs::read_to_string(&log).unwrap();
+        std::fs::remove_dir_all(&dir).ok();
+        assert_eq!(
+            written.lines().collect::<Vec<_>>(),
+            ["start", "end", "start", "end"]
+        );
     }
 }
