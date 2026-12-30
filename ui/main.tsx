@@ -1,10 +1,6 @@
 import { render } from "solid-js/web";
 import { connect } from "./api";
 import { App } from "./App";
-import "./styles/tokens.css";
-import "./styles/base.css";
-import "./styles/panel.css";
-import "./styles/settings.css";
 
 const root = document.getElementById("root")!;
 connect()

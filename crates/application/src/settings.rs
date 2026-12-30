@@ -21,6 +21,18 @@ pub enum TrayMode {
     Combined,
 }
 
+/// The look of the panel and the settings window.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Theme {
+    /// Minimal rows on the system's glass material.
+    #[default]
+    Glass,
+    /// The first look: a quiet card with thin bars.
+    Classic,
+    /// The encoder deck.
+    Encoder,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct NotificationPrefs {
     pub enabled: bool,
@@ -58,6 +70,7 @@ pub struct Settings {
     pub notifications: NotificationPrefs,
     pub tray_mode: TrayMode,
     pub headline: HeadlineRule,
+    pub theme: Theme,
     pub launch_at_login: bool,
     pub onboarding_completed: bool,
 }

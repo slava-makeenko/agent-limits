@@ -4,39 +4,87 @@ The UI is SolidJS 1.9 + TypeScript in `ui/`. One `index.html` renders one of two
 
 | Window | Label | Size | What it is |
 |---|---|---|---|
-| Panel | `panel` | 320 px wide, height fits content (max 560, then scroll) | Popover under the menu bar icon (macOS) / above the tray (Windows, Linux). Borderless, transparent window: the UI draws its own rounded card. Hidden when it loses focus. |
-| Settings | `settings` | 640 × 560 | Normal window: onboarding on first run, then Accounts / General / About. |
+| Panel | `panel` | 320 px wide, height fits content (up to the screen's work area, then the list scrolls) | Popover under the menu bar icon (macOS) / above the tray (Windows, Linux). Borderless, transparent window: the UI draws its own rounded card. Hidden when it loses focus. |
+| Settings | `settings` | 640 × 600 | Normal window: onboarding on first run, then Accounts / General / About. |
 
 Talk to the core only through `Backend` (`ui/api/backend.ts`) and the types in
 `ui/api/types.ts`: that is the contract with Rust, do not change it. `connect()` picks the
 real core inside Tauri and `ui/api/mock.ts` in a plain browser.
 
-## Panel
+## Themes
 
-Mirrors the Herdr "Limits" panel: dense, quiet, numbers first.
+`Settings.theme` picks the look of the panel and the settings window: `glass` (default),
+`classic` or `encoder`. Each theme is a whole stylesheet (`ui/themes/<name>/index.css`,
+swapped in at runtime by `applyTheme`) and its own panel layout
+(`ui/panel/layouts/{Glass,Classic,Encoder}.tsx`). The panel shell (`ui/panel/Panel.tsx`)
+owns what all three share: opening, Esc, focus, the 30 s clock and fitting the window to the
+content. Statuses (loading, signed out, CLI missing, no data, error) mean the same in every
+theme. On macOS the core puts the native glass under the panel only in Glass
+(`windows::apply_look`). The menu bar and tray marks don't change with the theme.
+
+### Glass panel
 
 ```
 ┌──────────────────────────────────────┐
-│ Limits                      +  ↻  ⚙  │  header 28 px
+│ ▣  Work Codex          5 h ▬▬▬▬─  62% │  name; the headline window's reset;
+│    resets in 2 h 14 m  7 d ▬▬▬▬▬  91% │  5 h over 7 d bars with the share left
+│ ▣  Claude              5 h ▬▬▬▬▬  86% │  the bold period is the window the
+│    resets in 3 d 1 h   7 d ▬▬▬──  68% │  second line counts down
 │                                      │
-│ ◼ Work            dev@x.com · Pro  ⟳ │  account row: glyph 13 px, label, identity (muted, truncated)
-│ 5 h            62%   7 d         91% │  two meters side by side, gap 14 px
-│ ▬▬▬▬▬▬▬▬▬───────   ▬▬▬▬▬▬▬▬▬▬▬▬▬▬─ │  bar 3 px, radius 2, track = raised colour
-│ in 2 h 14 m          in 4 d 3 h      │  countdown, 9.5 px, dim
-│                                      │
-│ ✳ Claude                             │
-│ …                                    │
-│ ◆ Antigravity                        │
-│ Gemini Models                        │  group name line, then 5 h / 7 d meters per group
-│ 5 h  100%            7 d   99%       │
-│ Claude and GPT models                │
-│ …                                    │
-│──────────────────────────────────────│
-│ Updated 2 min ago               Quit │  footer 24 px, dim
+│ Updated 2 min ago              ↻  ⚙  │
 └──────────────────────────────────────┘
 ```
 
-- **Header:** title "Limits"; icon buttons 20 × 20: `+` → `openSettings("accounts")` (the
+- **Second line:** loading / not signed in / CLI not found / no data / error / waiting, or
+  "resets <countdown>" for the headline window; nothing when that window has no reset time.
+- **Bars:** the headline window's pool (else the first pool), sorted by length, at most two.
+  Shown only when the account has numbers. Colour by `tone()`: provider hue, then
+  warning / critical, grey when stale, failed or `!current` ("—").
+- **Signed out:** a "Sign in" button at the row's end; the sign-in card opens under the row.
+- **Footer:** "Updated <time>", refresh, settings. Empty state: one sentence and "Set up".
+
+### Classic panel
+
+The first version's panel without e-mail and plan: header "Limits" + add / refresh /
+settings, rows with glyph, name, status or the 5 h / 7 d meters with countdowns, footer with
+"Updated" and Quit.
+
+## Panel (Encoder deck)
+
+A small instrument: dense, numbers first. The look (finishes, colours, type, motion) is in
+`DESIGN.md`; this section is the structure and the behaviour.
+
+```
+┌──────────────────────────────────────┐
+│ AGENT LIMITS                 +  ↻  ⚙ │  legend bar 30 px, graphite
+│ ■ Personal: 5 h resets in 44 min     │  next event: the soonest reset of a low window
+│                                      │
+│   ◔        ◔        ◔        ◔       │  encoders: one per enabled account, four a row;
+│   62      [24]      68       76      │  the tightest window's share left; the lowest
+│  Work   Personal  Claude  Antigravity│  number sits on the reversed plate
+│──────────────────────────────────────│
+│ ▣ Work            dev@x.com · Pro  ▪ │  account row: glyph key, label, identity, state cell
+│ 5 h            62%   7 d         91% │  two meters side by side
+│ ▬▬▬▬▬▬▬▬▬───────   ▬▬▬▬▬▬▬▬▬▬▬▬▬▬─ │  4 px track in the provider's hue
+│ ╵   ╵   ╵   ╵   ╵   ╵   ╵   ╵   ╵   ╵ │  printed scale: 0, 25, 50, 75, 100%
+│ in 2 h 14 m          in 4 d 3 h      │  countdown
+│ …                                    │
+│ ▣ Antigravity                        │
+│ Gemini Models                        │  group name line, then 5 h / 7 d meters per group
+│──────────────────────────────────────│
+│ Updated 2 min ago               Quit │  footer
+└──────────────────────────────────────┘
+```
+
+- **Next event:** the soonest reset among windows at a warning or critical level, else the
+  soonest reset of all; stale and failed accounts are skipped. The lamp takes the level.
+- **Encoders:** arc and pointer at the headline window's share left; no reading → "—", no
+  pointer. The plate marks the single lowest number (none on a tie or with one account).
+  Long names wrap to two lines.
+- **State cell** (fixed 14 px at the row's end): all fine → unlit LED; warning / critical →
+  lit cell with "!"; stale → amber ring; error → red outline with "!" (detail in the
+  tooltip); refreshing → spinner; signed out, CLI missing or no data → none (the row says).
+- **Header:** title "Agent Limits"; icon buttons 22 × 22: `+` → `openSettings("accounts")` (the
   settings window opens on the add form), `↻` → `refresh()` (spins while any account is
   refreshing), `⚙` → `openSettings()`. Tooltips on all three.
 - **Accounts:** only `enabled` ones, in the given order. Label click → inline rename (input
@@ -45,10 +93,9 @@ Mirrors the Herdr "Limits" panel: dense, quiet, numbers first.
   side by side (any other lengths: label from minutes: `< 1440` → "N h", else "N d").
   Grouped windows (`group !== null`) get a group-name line each, then their meters.
   Percent = `Math.round(remainingPercent)` + "%". Bar width = remaining percent.
-- **Colour of percent and bar:** `critical` → red, `warning` → yellow, `normal` → the
-  provider's colour (Codex: neutral foreground/accent, Claude: `#D97757`, Antigravity:
-  `#4C8DF6`). `stale` or `!current` → dim grey; `!current` shows "—" and countdown
-  "waiting for update".
+- **Colour:** bars keep the provider's hue; the level shows in the percent's colour
+  (`warning` → amber ink, `critical` → red ink) and in the state cell. `stale` or
+  `!current` → neutral grey; `!current` shows "—" and countdown "waiting for update".
 - **Countdown** (from `resetsAt`, re-rendered every 30 s): `< 60 min` → "in 14 min",
   `< 24 h` → "in 2 h 14 m", else "in 4 d 3 h"; null → "—".
 - **Status instead of meters:** `signedOut` → muted "Not signed in" + small "Sign in"
@@ -65,7 +112,8 @@ Mirrors the Herdr "Limits" panel: dense, quiet, numbers first.
   `panelOpened()`.
 - **Window size:** the document must not scroll horizontally; the card fills the window
   (`100vw × 100vh`), radius 12, 1 px border, its own background (no transparency tricks
-  needed beyond `background: transparent` on `html, body`).
+  needed beyond `background: transparent` on `html, body`). On macOS the window draws the
+  native shadow around the card.
 
 ## Settings window
 
@@ -117,9 +165,9 @@ browser…" + Cancel (`cancelSignIn`); `url` → also "Browser did not open?" wi
 
 ### General tab
 
-Language (System / English / Русский); thresholds: two number inputs 1–99, critical must
+Language (System / English / Русский); theme (Glass / Classic / Encoder deck); thresholds: two number inputs 1–99, critical must
 be below warning (inline error, nothing saved while invalid); notifications: master
-switch + Warning / Critical / Limit restored; menu bar: "Each account" / "One combined"
+switch + Warning / Critical / Limit restored; menu bar: "Accounts (providers past 3)" / "One combined"
 (`trayMode`) and "Number shown: lowest left of any window" / "5-hour window"
 (`headline`); launch at login. Every change → `updateSettings(fullSettingsObject)`.
 
@@ -130,19 +178,11 @@ App name, version, link to the repository (`openUrl`), "Check for updates" →
 
 ## Look
 
-- System font stack (`-apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif`),
-  12 px base in the panel, 13 px in settings, `font-variant-numeric: tabular-nums` for
-  numbers.
-- Light and dark from `prefers-color-scheme`, all colours as CSS custom properties in one
-  place (`ui/styles/tokens.css`): background, raised, border, foreground, muted, dim,
-  accent, warning (#E5A50A-ish), critical (#E5484D-ish), claude `#D97757`,
-  antigravity `#4C8DF6`.
-- Restraint: no gradients, glows, shadows heavier than a 1-px border plus one soft popover
-  shadow, no animation except the refresh spinner and the 150 ms fade of the sign-in
-  "Signed in". Respect `prefers-reduced-motion`.
-- Provider glyphs: original simple SVGs in `ui/icons/` (not the vendors' logos): Codex — a
-  rounded square with a `>_` prompt; Claude — an eight-ray asterisk in `#D97757`;
-  Antigravity — an upward chevron/arc in `#4C8DF6`. `currentColor` where possible.
+Finishes, colours, type, components and motion are in [`DESIGN.md`](../DESIGN.md); the
+tokens live in `ui/themes/<name>/tokens.css`. Provider glyphs are original simple SVGs in
+`ui/icons/` (not the vendors' logos): Codex — a `>_` prompt, Claude — an eight-ray
+asterisk, Antigravity — an upward chevron, each on a key cap in the provider's hue.
+Respect `prefers-reduced-motion`.
 
 ## Text
 

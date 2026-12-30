@@ -1,0 +1,410 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-30T18:57:23+00:00",
+  "title": "Design System: Agent Limits",
+  "extensions": {
+    "colorMeta": {
+      "codex-blue": {
+        "role": "primary",
+        "displayName": "Codex Blue",
+        "graphite": "#4d82ff",
+        "tonalRamp": [
+          "oklch(25% 0.08 262)",
+          "oklch(35% 0.12 262)",
+          "oklch(45% 0.16 262)",
+          "oklch(55% 0.19 262)",
+          "oklch(65% 0.17 262)",
+          "oklch(75% 0.13 262)",
+          "oklch(85% 0.08 262)",
+          "oklch(94% 0.03 262)"
+        ]
+      },
+      "claude-orange": {
+        "role": "primary",
+        "displayName": "Claude Orange",
+        "graphite": "#ff7a33",
+        "tonalRamp": [
+          "oklch(25% 0.08 45)",
+          "oklch(35% 0.12 45)",
+          "oklch(45% 0.16 45)",
+          "oklch(55% 0.19 45)",
+          "oklch(65% 0.17 45)",
+          "oklch(75% 0.13 45)",
+          "oklch(85% 0.08 45)",
+          "oklch(94% 0.03 45)"
+        ]
+      },
+      "antigravity-green": {
+        "role": "primary",
+        "displayName": "Antigravity Green",
+        "graphite": "#22c47a",
+        "tonalRamp": [
+          "oklch(25% 0.08 155)",
+          "oklch(35% 0.12 155)",
+          "oklch(45% 0.16 155)",
+          "oklch(55% 0.19 155)",
+          "oklch(65% 0.17 155)",
+          "oklch(75% 0.13 155)",
+          "oklch(85% 0.08 155)",
+          "oklch(94% 0.03 155)"
+        ]
+      },
+      "warning-amber": {
+        "role": "secondary",
+        "displayName": "Signal Amber",
+        "graphite": "#f0b429",
+        "tonalRamp": [
+          "oklch(25% 0.08 80)",
+          "oklch(35% 0.12 80)",
+          "oklch(45% 0.16 80)",
+          "oklch(55% 0.19 80)",
+          "oklch(65% 0.17 80)",
+          "oklch(75% 0.13 80)",
+          "oklch(85% 0.08 80)",
+          "oklch(94% 0.03 80)"
+        ]
+      },
+      "warning-ink": {
+        "role": "secondary",
+        "displayName": "Amber Ink",
+        "graphite": "#f5c04a"
+      },
+      "critical-red": {
+        "role": "secondary",
+        "displayName": "Signal Red",
+        "graphite": "#e5484d",
+        "tonalRamp": [
+          "oklch(25% 0.08 22)",
+          "oklch(35% 0.12 22)",
+          "oklch(45% 0.16 22)",
+          "oklch(55% 0.19 22)",
+          "oklch(65% 0.17 22)",
+          "oklch(75% 0.13 22)",
+          "oklch(85% 0.08 22)",
+          "oklch(94% 0.03 22)"
+        ]
+      },
+      "critical-ink": {
+        "role": "secondary",
+        "displayName": "Red Ink",
+        "graphite": "#ff6b6f"
+      },
+      "success-ink": {
+        "role": "secondary",
+        "displayName": "Confirm Green Ink",
+        "graphite": "#4fd18b"
+      },
+      "silver-ground": {
+        "role": "neutral",
+        "displayName": "Silver Ground (n3)",
+        "graphite": "#1f2023",
+        "tonalRamp": [
+          "#141517",
+          "#3b3d42",
+          "#5f6166",
+          "#9c9c95",
+          "#c6c6c0",
+          "#d8d8d3",
+          "#e4e4e0",
+          "#f0f0ec",
+          "#fbfbf8"
+        ]
+      },
+      "graphite-ground": {
+        "role": "neutral",
+        "displayName": "Graphite Ground (n3)",
+        "tonalRamp": [
+          "#121315",
+          "#18191b",
+          "#1f2023",
+          "#26272b",
+          "#34363b",
+          "#66686e",
+          "#9a9ca1",
+          "#c9cbce",
+          "#f2f2ee"
+        ]
+      },
+      "silver-legend": {
+        "role": "neutral",
+        "displayName": "Legend Graphite",
+        "graphite": "#0f1012"
+      },
+      "silver-plate": {
+        "role": "neutral",
+        "displayName": "Reversed Plate",
+        "graphite": "#f2f2ee"
+      },
+      "silver-ground-sunk": {
+        "role": "neutral",
+        "displayName": "Sunk Ground"
+      },
+      "silver-field": {
+        "role": "neutral",
+        "displayName": "Field"
+      },
+      "silver-key": {
+        "role": "neutral",
+        "displayName": "Key Face"
+      },
+      "silver-rule": {
+        "role": "neutral",
+        "displayName": "Rule"
+      },
+      "silver-border": {
+        "role": "neutral",
+        "displayName": "Border"
+      },
+      "silver-track": {
+        "role": "neutral",
+        "displayName": "Track"
+      },
+      "silver-tick": {
+        "role": "neutral",
+        "displayName": "Tick"
+      },
+      "silver-ink": {
+        "role": "neutral",
+        "displayName": "Ink"
+      },
+      "silver-ink-2": {
+        "role": "neutral",
+        "displayName": "Ink 2"
+      },
+      "silver-ink-3": {
+        "role": "neutral",
+        "displayName": "Ink 3"
+      },
+      "silver-cap": {
+        "role": "neutral",
+        "displayName": "Encoder Cap"
+      }
+    },
+    "typographyMeta": {
+      "number": {
+        "displayName": "Number",
+        "purpose": "Encoder readouts; the lowest sits on the reversed plate."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "The one heading of a settings or onboarding page."
+      },
+      "legend": {
+        "displayName": "Legend",
+        "purpose": "Uppercase silkscreen on the legend bar, tabs, wizard bar and section headings."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Account names and meter percentages."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Everything read: identity, periods, countdowns, settings copy."
+      },
+      "key": {
+        "displayName": "Key",
+        "purpose": "Key labels; plain keys at 500."
+      },
+      "mono": {
+        "displayName": "Mono",
+        "purpose": "Install commands only."
+      }
+    },
+    "shadows": [
+      {
+        "name": "window",
+        "value": "0 14px 34px #14161a38, 0 2px 6px #14161a1f",
+        "graphite": "0 14px 34px #0000008c, 0 2px 6px #00000059",
+        "purpose": "The floating error toast. The panel itself uses the native macOS window shadow."
+      },
+      {
+        "name": "key-lip",
+        "value": "0 1px 0 #14161a24",
+        "graphite": "0 1px 0 #00000080",
+        "purpose": "Every key at rest; removed when pressed."
+      },
+      {
+        "name": "cap-drop",
+        "value": "drop-shadow(0 1px 1px #00000047)",
+        "purpose": "Encoder cap (filter)."
+      },
+      {
+        "name": "switch-well",
+        "value": "inset 0 1px 1px #0000002e",
+        "purpose": "Slide switch track; knob 0 1px 1px #00000040."
+      },
+      {
+        "name": "glyph-lip",
+        "value": "inset 0 -1px 0 #00000026",
+        "purpose": "Bottom edge of a glyph cap."
+      }
+    ],
+    "motion": [
+      {
+        "name": "sweep",
+        "value": "600ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Arcs, pointers and meter fills moving to new values. No entrance animation; snaps under reduced motion."
+      },
+      {
+        "name": "key-press",
+        "value": "background-color 120ms ease-out, transform 80ms ease-out",
+        "purpose": "Key hover and 1 px press."
+      },
+      {
+        "name": "slide",
+        "value": "160ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Switch knob travel; step LEDs light in 160ms ease-out."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "panel",
+        "value": "320px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Key",
+      "kind": "button",
+      "refersTo": "key",
+      "description": "Every button is a key on the device: key face, 1 px border, 1 px lip.",
+      "html": "<button class=\"ds-key\">Back</button>",
+      "css": ".ds-key{font:600 12px/1.45 -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;color:var(--ink,#141517);background:var(--key,#f0f0ec);border:1px solid var(--border,#c6c6c0);border-radius:6px;box-shadow:var(--key-shadow,0 1px 0 #14161a24);padding:4px 10px;cursor:pointer;transition:background-color 120ms ease-out,transform 80ms ease-out}.ds-key:hover{background:var(--n1,#fbfbf8)}.ds-key:active{transform:translateY(1px);box-shadow:none}.ds-key:focus-visible{outline:2px solid var(--ink,#141517);outline-offset:2px}"
+    },
+    {
+      "name": "Primary Key",
+      "kind": "button",
+      "refersTo": "key-primary",
+      "description": "The one key per view that moves things on, on the reversed plate.",
+      "html": "<button class=\"ds-key-primary\">Continue</button>",
+      "css": ".ds-key-primary{font:600 12px/1.45 -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;color:var(--on-plate,#f2f2ee);background:var(--plate,#141517);border:1px solid var(--plate,#141517);border-radius:6px;box-shadow:var(--key-shadow,0 1px 0 #14161a24);padding:4px 10px;min-width:96px;cursor:pointer;transition:background-color 120ms ease-out,transform 80ms ease-out}.ds-key-primary:hover{background:color-mix(in srgb,var(--plate,#141517) 86%,var(--on-plate,#f2f2ee))}.ds-key-primary:active{transform:translateY(1px);box-shadow:none}.ds-key-primary:focus-visible{outline:2px solid var(--ink,#141517);outline-offset:2px}"
+    },
+    {
+      "name": "Plain Key",
+      "kind": "button",
+      "refersTo": "key-plain",
+      "description": "A text action with no face: Quit, Sign in again.",
+      "html": "<button class=\"ds-key-plain\">Quit</button>",
+      "css": ".ds-key-plain{font:500 12px/1.45 -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;color:var(--ink-3,#5f6166);background:transparent;border:0;padding:0;cursor:pointer}.ds-key-plain:hover{color:var(--ink,#141517)}.ds-key-plain:focus-visible{outline:2px solid var(--ink,#141517);outline-offset:2px}"
+    },
+    {
+      "name": "Field",
+      "kind": "input",
+      "refersTo": "field",
+      "description": "Text input or select on the field tone.",
+      "html": "<input class=\"ds-field\" placeholder=\"Account name\">",
+      "css": ".ds-field{font:400 12px/1.45 -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;color:var(--ink,#141517);background:var(--field,#fbfbf8);border:1px solid var(--border,#c6c6c0);border-radius:6px;padding:4px 8px;caret-color:var(--ink,#141517)}.ds-field::placeholder{color:var(--ink-3,#5f6166)}.ds-field:focus-visible{outline:2px solid var(--ink,#141517);outline-offset:0}"
+    },
+    {
+      "name": "Legend Bar",
+      "kind": "nav",
+      "refersTo": "legend-tab",
+      "description": "The graphite strip heading every window; settings tabs in tracked capitals, the current tab reversed.",
+      "html": "<nav class=\"ds-legend\"><button class=\"ds-tab\" aria-current=\"page\">Accounts</button><button class=\"ds-tab\">General</button><button class=\"ds-tab\">About</button></nav>",
+      "css": ".ds-legend{display:flex;align-items:center;gap:4px;height:34px;padding:0 24px;background:var(--legend,#1c1d20)}.ds-tab{font:650 12px/1 -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;letter-spacing:.08em;text-transform:uppercase;height:22px;padding:0 10px;border:0;border-radius:4px;background:transparent;color:var(--on-legend-2,#a9aaa6);cursor:pointer}.ds-tab:hover{color:var(--on-legend,#f2f2ee);background:var(--legend-hover,#ffffff1a)}.ds-tab[aria-current]{color:var(--legend,#1c1d20);background:var(--on-legend,#f2f2ee)}.ds-tab:focus-visible{outline:2px solid var(--on-legend,#f2f2ee);outline-offset:2px}"
+    },
+    {
+      "name": "Slide Switch",
+      "kind": "custom",
+      "refersTo": "switch",
+      "description": "A slide switch on the case; on is the reversed plate.",
+      "html": "<label class=\"ds-toggle\"><input type=\"checkbox\" checked> Watch</label>",
+      "css": ".ds-toggle{display:inline-flex;align-items:center;gap:8px;font:400 12px/1.45 -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;color:var(--ink,#141517);cursor:pointer}.ds-toggle input{appearance:none;margin:0;width:28px;height:16px;border-radius:4px;background:var(--track,#cbcbc4);box-shadow:inset 0 1px 1px #0000002e;padding:2px;cursor:pointer;transition:background-color 160ms ease-out}.ds-toggle input::before{content:'';display:block;width:12px;height:12px;border-radius:3px;background:var(--cap,#fbfbf8);box-shadow:0 1px 1px #00000040;transition:transform 160ms cubic-bezier(.16,1,.3,1)}.ds-toggle input:checked{background:var(--plate,#141517)}.ds-toggle input:checked::before{background:var(--on-plate,#f2f2ee);transform:translateX(12px)}.ds-toggle input:focus-visible{outline:2px solid var(--ink,#141517);outline-offset:2px}"
+    },
+    {
+      "name": "Encoder",
+      "kind": "custom",
+      "refersTo": "encoder-plate",
+      "description": "An account's tightest window as a knob: 270 degree arc in the provider hue, white cap, ink pointer, number and caption. Shown on the reversed plate as the lowest.",
+      "html": "<figure class=\"ds-encoder\"><svg class=\"ds-dial\" viewBox=\"0 0 48 48\" aria-hidden=\"true\"><g class=\"ds-ticks\"><line x1=\"8.73\" y1=\"39.27\" x2=\"7.45\" y2=\"40.55\"/><line x1=\"3.46\" y1=\"30.67\" x2=\"1.75\" y2=\"31.23\"/><line x1=\"2.67\" y1=\"20.62\" x2=\"0.89\" y2=\"20.34\"/><line x1=\"6.53\" y1=\"11.30\" x2=\"5.07\" y2=\"10.25\"/><line x1=\"14.19\" y1=\"4.75\" x2=\"13.38\" y2=\"3.15\"/><line x1=\"24\" y1=\"2.40\" x2=\"24\" y2=\"0.60\"/><line x1=\"33.81\" y1=\"4.75\" x2=\"34.62\" y2=\"3.15\"/><line x1=\"41.47\" y1=\"11.30\" x2=\"42.93\" y2=\"10.25\"/><line x1=\"45.33\" y1=\"20.62\" x2=\"47.11\" y2=\"20.34\"/><line x1=\"44.54\" y1=\"30.67\" x2=\"46.25\" y2=\"31.23\"/><line x1=\"39.27\" y1=\"39.27\" x2=\"40.55\" y2=\"40.55\"/></g><circle class=\"ds-track\" cx=\"24\" cy=\"24\" r=\"19\" stroke-dasharray=\"89.54 119.38\" transform=\"rotate(135 24 24)\"/><circle class=\"ds-arc\" cx=\"24\" cy=\"24\" r=\"19\" stroke-dasharray=\"89.54 119.38\" stroke-dashoffset=\"68.05\" transform=\"rotate(135 24 24)\"/><circle class=\"ds-cap\" cx=\"24\" cy=\"24\" r=\"13.5\"/><line class=\"ds-pointer\" x1=\"24\" y1=\"19\" x2=\"24\" y2=\"12.5\" transform=\"rotate(-70.2 24 24)\"/></svg><span class=\"ds-value ds-plate\">24</span><figcaption>Personal Codex</figcaption></figure>",
+      "css": ".ds-encoder{--hue:var(--codex,#2f6bff);margin:0;display:inline-grid;justify-items:center;gap:2px;width:72px;font:400 12px/15px -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;font-variant-numeric:tabular-nums}.ds-dial{width:48px;height:48px;overflow:visible}.ds-ticks line{stroke:var(--tick,#9c9c95);stroke-width:1;stroke-linecap:round}.ds-track,.ds-arc{fill:none;stroke-width:3.5}.ds-track{stroke:var(--track,#cbcbc4)}.ds-arc{stroke:var(--hue);transition:stroke-dashoffset 600ms cubic-bezier(.16,1,.3,1)}.ds-cap{fill:var(--cap,#fbfbf8);filter:drop-shadow(0 1px 1px #00000047)}.ds-pointer{stroke:var(--pointer,#141517);stroke-width:2;stroke-linecap:round}.ds-value{font-size:22px;font-weight:650;line-height:26px;letter-spacing:-.02em;padding:0 5px;border-radius:4px;color:var(--ink,#141517)}.ds-plate{background:var(--plate,#141517);color:var(--on-plate,#f2f2ee)}.ds-encoder figcaption{color:var(--ink-3,#5f6166);text-align:center}"
+    },
+    {
+      "name": "Meter",
+      "kind": "custom",
+      "refersTo": "meter-track",
+      "description": "One window: period and percentage, a 4 px track in the provider hue, the printed quartile scale, the countdown.",
+      "html": "<div class=\"ds-meter\"><div class=\"ds-meter-head\"><span>5 h</span><strong>62%</strong></div><div class=\"ds-meter-track\"><div style=\"width:62%\"></div></div><div class=\"ds-meter-scale\"></div><div class=\"ds-meter-count\">in 2 h 14 m</div></div>",
+      "css": ".ds-meter{--hue:var(--codex,#2f6bff);width:140px;font:400 12px/1.45 -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;font-variant-numeric:tabular-nums;color:var(--ink-3,#5f6166)}.ds-meter-head{display:flex;justify-content:space-between}.ds-meter-head strong{font-weight:650;color:var(--ink,#141517)}.ds-meter-track{height:4px;margin-top:3px;background:var(--track,#cbcbc4);border-radius:1px;overflow:hidden}.ds-meter-track div{height:100%;background:var(--hue);border-radius:1px;transition:width 600ms cubic-bezier(.16,1,.3,1)}.ds-meter-scale{height:3px;margin-top:1px;background:linear-gradient(90deg,var(--tick,#9c9c95) 1px,transparent 0) 0 0/calc((100% - 1px)/4) 100% repeat-x}.ds-meter-count{line-height:15px}"
+    },
+    {
+      "name": "State Cell",
+      "kind": "chip",
+      "refersTo": "state-cell-warning",
+      "description": "The fixed 14 px state mark: unlit LED when fine, amber-ringed LED when stale, lit amber or red when low.",
+      "html": "<span class=\"ds-cell ds-fine\" title=\"Fine\"></span> <span class=\"ds-cell ds-stale\" title=\"Stale\"></span> <span class=\"ds-cell ds-warning\" title=\"Low\"><svg viewBox=\"0 0 10 10\"><path d=\"M5 2v3.6M5 7.6v.2\"/></svg></span> <span class=\"ds-cell ds-critical\" title=\"Critical\"><svg viewBox=\"0 0 10 10\"><path d=\"M5 2v3.6M5 7.6v.2\"/></svg></span>",
+      "css": ".ds-cell{width:14px;height:14px;display:inline-grid;place-items:center;border-radius:3px;vertical-align:middle}.ds-fine::before,.ds-stale::before{content:'';width:6px;height:6px;border-radius:2px;background:var(--tick,#9c9c95)}.ds-stale::before{background:none;box-shadow:inset 0 0 0 1.5px var(--warning,#e0a100)}.ds-cell svg{width:10px;height:10px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}.ds-warning{background:var(--warning,#e0a100);color:#141517}.ds-critical{background:var(--critical,#c41d2a);color:#fff}"
+    },
+    {
+      "name": "Glyph Cap",
+      "kind": "custom",
+      "refersTo": "glyph-cap",
+      "description": "A 16 px key cap in the provider hue carrying the app's own mark (Codex prompt shown).",
+      "html": "<span class=\"ds-glyph\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"4\"/><path d=\"M8 9l3 3-3 3M13 15h3\"/></svg></span>",
+      "css": ".ds-glyph{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:4px;background:var(--codex,#2f6bff);color:#fff;box-shadow:inset 0 -1px 0 #00000026}.ds-glyph svg{width:11px;height:11px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Encoder Deck",
+    "overview": "Agent Limits is a small anodised instrument, a pocket synthesizer's control deck reduced to a 320 px panel. Every provider owns an encoder colour, every account is an encoder whose arc and pointer show its tightest window, and every window reads off one printed scale. The device comes in two finishes that follow the system theme: silver by day and graphite by night. A graphite legend bar heads every window and carries the title in silkscreened capitals.\n\nThe surface is dense and quiet. Grey carries everything: a nine-step neutral scale sits under all data colour, and the only saturated ink belongs to data (the three provider hues) or to trouble (amber for low, red for critical). Hierarchy comes from two type sizes, weight, capitals and one reversed plate, never from extra sizes or tinted panels. Motion is the device turning its knobs: when numbers change, arcs, pointers and bars sweep to the new value; nothing animates on open. The look refuses the category default of a dark card with grey bars and one accent colour, and it refuses glow and neon.\n\nBehaviour, structure and states live in [docs/ui-spec.md](docs/ui-spec.md). This file owns the look and supersedes that spec's \"Look\" section.",
+    "keyCharacteristics": [
+      "Two finishes of one device, silver and graphite, switched by `prefers-color-scheme`.",
+      "Provider hues on data only: encoder arcs, meter fills, glyph caps, menu bar rings.",
+      "Two type sizes (12 and 22) with tabular numerals throughout.",
+      "One absolute 0 to 100 scale with quartile ticks under every meter.",
+      "States mark in place, in a fixed 14 px cell; rows never vanish.",
+      "A single sweep motion (600 ms, exponential ease-out) when values change."
+    ],
+    "rules": [
+      {
+        "name": "The Hues Own The Data Rule",
+        "body": "A provider hue appears only on something that reports that provider: an arc, a meter fill, a glyph cap, a menu bar ring. Chrome, keys, rules and text stay neutral.",
+        "section": "colors"
+      },
+      {
+        "name": "The Quiet Until It Matters Rule",
+        "body": "Amber and red are spent only on low and critical windows, errors and destructive actions. A healthy panel is grey plus three hues and nothing else.",
+        "section": "colors"
+      },
+      {
+        "name": "The Reversed Plate Rule",
+        "body": "Reversal (plate on on-plate) means \"this one\": the lowest encoder number when the numbers differ, the one key per view that moves things on, and a switch that is on. It never decorates.",
+        "section": "colors"
+      },
+      {
+        "name": "The Two Sizes Rule",
+        "body": "The app has exactly two type sizes, 12 and 22. Rank inside them by weight (400, 500, 600, 650), by capitals and by the reversed plate. Adding a size is a system change.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Rule",
+        "body": "Every number is set in tabular figures so sweeps and countdowns never shift the layout.",
+        "section": "typography"
+      },
+      {
+        "name": "The Physical Shadow Rule",
+        "body": "A shadow is only ever what a real part would cast: a key lip, a cap, a well, a window. Never a glow, never a coloured shadow.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do keep every saturated colour on data: provider hues on arcs, fills, glyph caps and rings; amber and red only on low, critical and error states.",
+      "Do use only the two sizes, 12 px and 22 px, and rank with weight, capitals and the reversed plate.",
+      "Do put every meter on the same 0 to 100 track with quartile ticks, so any two windows compare by eye.",
+      "Do mark state in place in the 14 px cell: an unlit 6 px LED for fine, a lit cell for low.",
+      "Do head every window with the graphite legend bar, title or tabs in tracked capitals.",
+      "Do give each new token a silver and a graphite value and switch them with `prefers-color-scheme`.",
+      "Do animate only value changes, with the 600 ms sweep, and snap under reduced motion."
+    ],
+    "donts": [
+      "Don't use glow, neon, coloured shadows or effect-heavy styling; shadows stay physical and small.",
+      "Don't show \"fine\" as a hollow cell: beside a name it reads as an unticked checkbox.",
+      "Don't put a provider hue on chrome, keys, rules or text.",
+      "Don't use the providers' logos; glyph caps carry the app's own marks.",
+      "Don't add an entrance animation to the panel or a third type size.",
+      "Don't hide a row when its account is in trouble; mark it in place.",
+      "Don't put real e-mails in mocks or screenshots; use example addresses such as dev@example.com."
+    ]
+  }
+}

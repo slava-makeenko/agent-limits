@@ -1,0 +1,358 @@
+/* Glass base: the platform's type, controls and focus, nothing of its own. */
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+  background: var(--clear);
+  overflow: hidden;
+  color: var(--label);
+  font:
+    13px/1.35 -apple-system,
+    BlinkMacSystemFont,
+    "SF Pro Text",
+    "Segoe UI Variable Text",
+    "Segoe UI",
+    system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: default;
+}
+input,
+code,
+.identity,
+.selectable {
+  -webkit-user-select: text;
+  user-select: text;
+}
+::selection {
+  background: color-mix(in srgb, var(--accent) 30%, transparent);
+  color: var(--label);
+}
+#root {
+  display: grid;
+  place-items: start center;
+  position: relative;
+}
+h1,
+h2,
+p,
+ul,
+fieldset {
+  margin: 0;
+}
+h1 {
+  font-size: 22px;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+fieldset {
+  padding: 0;
+  min-width: 0;
+  border: 0;
+}
+code {
+  font: 12px/1.4 ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace;
+  color: var(--label-2);
+  background: var(--fill);
+  border-radius: 5px;
+  padding: 1px 5px;
+  overflow-wrap: anywhere;
+}
+
+/* Push buttons */
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+  min-width: 0;
+}
+button {
+  cursor: pointer;
+  white-space: nowrap;
+  flex: none;
+  font-weight: 500;
+  border: 0.5px solid var(--control-border);
+  border-radius: 6px;
+  background: var(--control);
+  box-shadow: var(--control-shadow);
+  padding: 3px 11px;
+}
+button:enabled:active {
+  filter: brightness(0.94);
+}
+button:disabled,
+input:disabled,
+select:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+.plain,
+.icon-button,
+.label,
+.link {
+  background: var(--clear);
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+}
+.plain {
+  color: var(--label-2);
+  font-weight: 400;
+}
+.plain:enabled:hover {
+  color: var(--label);
+}
+.link,
+a {
+  color: var(--accent);
+  font-weight: 400;
+  text-decoration: none;
+}
+.link:enabled:hover,
+a:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* Fields */
+input:not([type="checkbox"]),
+select {
+  border: 0.5px solid var(--control-border);
+  border-radius: 6px;
+  background: var(--control);
+  box-shadow: var(--control-shadow);
+  padding: 3px 8px;
+  caret-color: var(--accent);
+}
+input::placeholder {
+  color: var(--label-3);
+}
+select {
+  cursor: pointer;
+}
+:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--accent) 50%, transparent);
+  outline-offset: 1px;
+}
+
+/* Switch: the platform's capsule. */
+.toggle {
+  gap: 8px;
+  cursor: pointer;
+  width: fit-content;
+}
+input[type="checkbox"] {
+  margin: 0;
+  flex: none;
+  cursor: pointer;
+  accent-color: var(--accent);
+}
+.toggle input {
+  appearance: none;
+  width: 32px;
+  height: 18px;
+  border-radius: 999px;
+  background: var(--track);
+  padding: 2px;
+  transition: background-color 180ms ease-out;
+}
+.toggle input::before {
+  content: "";
+  display: block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--knob);
+  box-shadow: var(--knob-shadow);
+  transition: transform 220ms cubic-bezier(0.25, 1, 0.5, 1);
+}
+.toggle input:checked {
+  background: var(--accent);
+}
+.toggle input:checked::before {
+  transform: translateX(14px);
+}
+
+/* Layout helpers */
+.line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.grow {
+  flex: 1;
+  min-width: 0;
+}
+.truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.muted,
+.dim {
+  color: var(--label-2);
+}
+.warning {
+  color: var(--warning);
+}
+.critical,
+.remove {
+  color: var(--critical);
+}
+
+/* Provider squircles: the platform's app-icon shape in the provider's colour. */
+.glyph {
+  --hue: var(--label-3);
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  background: var(--hue);
+  color: #fff;
+}
+.glyph.codex {
+  --hue: var(--codex);
+  color: var(--on-codex);
+}
+.glyph.claude {
+  --hue: var(--claude);
+}
+.glyph.antigravity {
+  --hue: var(--antigravity);
+}
+.glyph .icon {
+  width: 12px;
+  height: 12px;
+  stroke-width: 2.5;
+}
+.glyph.antigravity .icon {
+  stroke-width: 3.2;
+}
+.icon {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  vertical-align: middle;
+}
+.icon-button {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  color: var(--label-2);
+}
+.icon-button:enabled:hover {
+  color: var(--label);
+  background: var(--fill-strong);
+}
+.label {
+  font-weight: 600;
+  max-width: 50%;
+  border-radius: 4px;
+  text-align: left;
+}
+.rename {
+  padding: 1px 4px;
+  max-width: 50%;
+}
+
+/* E-mail and plan: the e-mail shortens, the plan stays whole. */
+.identity {
+  display: flex;
+  min-width: 0;
+  white-space: nowrap;
+}
+.identity .plan {
+  flex: none;
+}
+
+/* Sign-in card */
+.login {
+  background: var(--fill);
+  border-radius: 8px;
+  padding: 8px 10px;
+  margin-top: 6px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.login .line + .line {
+  margin-top: 6px;
+}
+.login button {
+  padding: 2px 9px;
+}
+.success {
+  color: var(--success);
+  font-weight: 500;
+  display: block;
+  animation: fade 150ms ease-out 3s forwards;
+}
+.spin {
+  animation: rotate 0.9s linear infinite;
+}
+@keyframes rotate {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes fade {
+  to {
+    opacity: 0;
+  }
+}
+.notice {
+  position: fixed;
+  bottom: 8px;
+  max-width: calc(100vw - 16px);
+  padding: 8px 12px;
+  background: var(--group);
+  color: var(--critical);
+  border-radius: 10px;
+  box-shadow: var(--popover-shadow);
+  overflow-wrap: anywhere;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--track) transparent;
+}
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--track);
+  border-radius: 4px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0ms !important;
+  }
+  .spin,
+  .success {
+    animation: none;
+  }
+}

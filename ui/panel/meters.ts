@@ -25,3 +25,53 @@ export function newest(accounts: AccountView[]) {
   }
   return latest;
 }
+
+/** What the fixed state cell of an account row shows. */
+export type Mark = "fine" | "warning" | "critical" | "stale" | "error" | "busy" | "off";
+
+export function mark(account: AccountView, now: number): Mark {
+  if (account.refreshing) return "busy";
+  if (account.status === "error") return "error";
+  if (account.status !== "ok") return "off";
+  if (account.stale) return "stale";
+  const levels = account.windows.filter((w) => current(w, now)).map((w) => w.level);
+  if (levels.includes("critical")) return "critical";
+  if (levels.includes("warning")) return "warning";
+  return "fine";
+}
+
+/** The window an account's encoder shows, while its number still holds. */
+export function headline(account: AccountView, now: number) {
+  const window = account.headline;
+  return window && account.windows.length && current(window, now) ? window : null;
+}
+
+/** The next thing to happen: the soonest reset of a low window, else the soonest reset. */
+export function nextEvent(accounts: AccountView[], now: number) {
+  const due = accounts.flatMap((account) =>
+    account.status === "ok" && !account.stale
+      ? account.windows
+          .filter((window) => current(window, now) && window.resetsAt !== null)
+          .map((window) => ({ account, window }))
+      : [],
+  );
+  const low = due.filter(({ window }) => window.level !== "normal");
+  const pool = low.length ? low : due;
+  let next: (typeof pool)[number] | null = null;
+  for (const item of pool) {
+    if (!next || item.window.resetsAt! < next.window.resetsAt!) next = item;
+  }
+  return next;
+}
+
+/** The account whose encoder sits on the reversed plate: the lowest share left, if any differ. */
+export function lowest(accounts: AccountView[], now: number) {
+  const shown = accounts
+    .map((account) => ({ id: account.id, window: headline(account, now) }))
+    .filter((item) => item.window);
+  if (shown.length < 2) return null;
+  const values = shown.map((item) => item.window!.remainingPercent);
+  const min = Math.min(...values);
+  if (min === Math.max(...values)) return null;
+  return shown.find((item) => item.window!.remainingPercent === min)!.id;
+}

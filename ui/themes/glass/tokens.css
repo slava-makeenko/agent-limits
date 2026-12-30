@@ -1,0 +1,67 @@
+/* Glass: the system's own material and the system's own colours. Labels are the platform's
+   label / secondary / tertiary inks, lifted where needed for 4.5:1 on frosted glass. */
+:root {
+  color-scheme: light dark;
+  --clear: transparent;
+  --label: rgb(0 0 0 / 0.86);
+  --label-2: rgb(0 0 0 / 0.64);
+  --label-3: rgb(0 0 0 / 0.58);
+  --fill: rgb(0 0 0 / 0.05);
+  --fill-strong: rgb(0 0 0 / 0.07);
+  --separator: rgb(0 0 0 / 0.1);
+  --accent: #007aff;
+  --on-accent: #fff;
+  --warning: #c93400;
+  --critical: #d70015;
+  --success: #248a3d;
+  /* Provider squircles. Codex is monochrome, so it takes the ink. */
+  --codex: #1d1d1f;
+  --on-codex: #fff;
+  --claude: #d97757;
+  --antigravity: #3478f6;
+  /* The same hues deepened for small text: 4.5:1 on light glass. */
+  --claude-ink: #b04f2c;
+  --antigravity-ink: #1a5fd6;
+  /* A breath of tint over the native glass; the solid card where there is none. */
+  --panel-tint: rgb(255 255 255 / 0.1);
+  --panel-solid: #f2f2f4;
+  --window: #ececee;
+  --group: #fff;
+  --control: #fff;
+  --control-border: rgb(0 0 0 / 0.14);
+  --control-shadow: 0 0.5px 1.5px rgb(0 0 0 / 0.18);
+  --track: rgb(0 0 0 / 0.14);
+  --knob: #fff;
+  --knob-shadow: 0 1px 2px rgb(0 0 0 / 0.25), 0 0 0 0.5px rgb(0 0 0 / 0.06);
+  --popover-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --label: rgb(255 255 255 / 0.92);
+    --label-2: rgb(235 235 245 / 0.72);
+    --label-3: rgb(235 235 245 / 0.64);
+    --fill: rgb(255 255 255 / 0.07);
+    --fill-strong: rgb(255 255 255 / 0.1);
+    --separator: rgb(255 255 255 / 0.12);
+    --accent: #0a84ff;
+    --warning: #ff9f0a;
+    --critical: #ff6961;
+    --success: #30d158;
+    --codex: #f2f2f7;
+    --on-codex: #1d1d1f;
+    --claude: #e0876a;
+    --antigravity: #4c8df6;
+    --claude-ink: #f0a184;
+    --antigravity-ink: #7aabff;
+    --panel-tint: rgb(0 0 0 / 0.08);
+    --panel-solid: #2c2c2e;
+    --window: #1e1e20;
+    --group: #2c2c2e;
+    --control: #48484a;
+    --control-border: rgb(255 255 255 / 0.1);
+    --control-shadow: 0 0.5px 1px rgb(0 0 0 / 0.4);
+    --track: rgb(255 255 255 / 0.16);
+    --knob: #fff;
+    --popover-shadow: 0 8px 24px rgb(0 0 0 / 0.45);
+  }
+}

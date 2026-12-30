@@ -92,7 +92,7 @@ it("keeps the CLI sign-in when an account is removed and rediscovered", async ()
   await vi.advanceTimersByTimeAsync(600);
   const { accounts } = await scan;
   const found = accounts.filter((a) => !a.alreadyAdded);
-  expect(found).toMatchObject([{ suggestedLabel: "Personal", signedIn: true }]);
+  expect(found).toMatchObject([{ suggestedLabel: "Personal Codex", signedIn: true }]);
 });
 
 it("takes each new account out of the form once created, so a retry adds only the rest", async () => {

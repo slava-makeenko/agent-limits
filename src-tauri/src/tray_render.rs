@@ -1,5 +1,5 @@
-//! Draws the tray images: on macOS one menu bar strip with a glyph and the percent left
-//! per account; on Windows and Linux a square badge with the number (their trays have no
+//! Draws the tray images: on macOS one menu bar strip with a ring and the percent left per
+//! entry; on Windows and Linux a round badge with the number inside (their trays have no
 //! room for text). SVG rendered with resvg, text in the system UI font.
 
 use std::sync::Arc;
@@ -31,21 +31,52 @@ pub struct Picture {
     pub height: u32,
 }
 
-const GLYPH_CODEX: &str = "M7 2h10q5 0 5 5v10q0 5-5 5H7q-5 0-5-5V7q0-5 5-5ZM7 8l4 4-4 4m6 0h4";
-const GLYPH_CLAUDE: &str = "M12 2v20M2 12h20M5 5l14 14M5 19 19 5";
-const GLYPH_ANTIGRAVITY: &str = "M3 19Q8 14 12 4Q16 14 21 19";
-const GLYPH_APP: &str = "M4 7h16M4 12h11M4 17h7";
+/// The encoder hues of the panel: light finish, then graphite.
+fn hue(kind: Option<ProviderKind>, dark: bool) -> Option<&'static str> {
+    Some(match (kind?, dark) {
+        (ProviderKind::Codex, false) => "#2F6BFF",
+        (ProviderKind::Codex, true) => "#4D82FF",
+        (ProviderKind::Claude, false) => "#FF6A1A",
+        (ProviderKind::Claude, true) => "#FF7A33",
+        (ProviderKind::Antigravity, false) => "#18B46B",
+        (ProviderKind::Antigravity, true) => "#22C47A",
+    })
+}
 
-const CLAUDE: &str = "#D97757";
-const ANTIGRAVITY: &str = "#4C8DF6";
-
-fn glyph(kind: Option<ProviderKind>) -> &'static str {
-    match kind {
-        Some(ProviderKind::Codex) => GLYPH_CODEX,
-        Some(ProviderKind::Claude) => GLYPH_CLAUDE,
-        Some(ProviderKind::Antigravity) => GLYPH_ANTIGRAVITY,
-        None => GLYPH_APP,
+/// Colour of a number: ink, or the warning and critical inks of the panel.
+fn level_ink(item: &TrayItem, dark: bool, ink: &'static str) -> &'static str {
+    match (item.level, dark) {
+        _ if item.dim || item.percent.is_none() => ink,
+        (LevelDto::Critical, true) => "#FF6B6F",
+        (LevelDto::Critical, false) => "#B3141F",
+        (LevelDto::Warning, true) => "#F0B429",
+        (LevelDto::Warning, false) => "#8A5D00",
+        (LevelDto::Normal, _) => ink,
     }
+}
+
+/// A ring whose arc, from the top and clockwise, is the share left: the panel's encoder
+/// reduced to the menu bar.
+fn ring(
+    cx: f32,
+    cy: f32,
+    radius: f32,
+    stroke: f32,
+    track: &str,
+    arc: &str,
+    percent: Option<u8>,
+) -> String {
+    let circle = std::f32::consts::TAU * radius;
+    let mut svg = format!(
+        r#"<circle cx="{cx}" cy="{cy}" r="{radius}" fill="none" stroke="{track}" stroke-width="{stroke}"/>"#
+    );
+    if let Some(percent) = percent.filter(|p| *p > 0) {
+        let length = circle * f32::from(percent) / 100.0;
+        svg.push_str(&format!(
+            r#"<circle cx="{cx}" cy="{cy}" r="{radius}" fill="none" stroke="{arc}" stroke-width="{stroke}" stroke-dasharray="{length} {circle}" transform="rotate(-90 {cx} {cy})"/>"#
+        ));
+    }
+    svg
 }
 
 fn escape(text: &str) -> String {
@@ -144,59 +175,74 @@ impl Renderer {
         })
     }
 
-    /// The macOS menu bar strip, at 2× (44 px tall = 22 pt).
+    /// The macOS menu bar strip, at 2× (44 px tall = 22 pt): per item a ring in the
+    /// provider's hue, its letter when two accounts of one provider sit side by side, and
+    /// the percent left.
     pub fn strip(&self, items: &[TrayItem], dark: bool) -> Option<Picture> {
         const HEIGHT: f32 = 44.0;
-        const GLYPH: f32 = 30.0;
+        const RING: f32 = 28.0;
+        const STROKE: f32 = 5.0;
         const TEXT: f32 = 26.0;
-        const INITIAL: f32 = 19.0;
+        const INITIAL: f32 = 22.0;
         const BASELINE: f32 = 31.5;
-        let foreground = if dark { "#FFFFFF" } else { "#000000" };
+        let ink = if dark { "#FFFFFF" } else { "#000000" };
+        let track = if dark { "#FFFFFF47" } else { "#0000002E" };
         let mut body = String::new();
         let mut x = 2.0_f32;
         for (index, item) in items.iter().enumerate() {
             if index > 0 {
-                x += 14.0;
+                x += 16.0;
             }
-            let opacity = if item.dim { 0.45 } else { 0.9 };
-            let glyph_color = match item.kind {
-                Some(ProviderKind::Claude) => CLAUDE,
-                Some(ProviderKind::Antigravity) => ANTIGRAVITY,
-                _ => foreground,
+            let opacity = if item.dim { 0.45 } else { 0.92 };
+            if item.kind.is_none() && item.percent.is_none() {
+                // The app's own mark before there are numbers: a small encoder, its ring and
+                // a pointer turned up.
+                let (cx, cy) = (x + RING / 2.0, HEIGHT / 2.0);
+                body.push_str(&format!(
+                    r#"<g opacity="{opacity}">{}<line x1="{cx}" y1="{cy}" x2="{cx}" y2="{}" stroke="{ink}" stroke-width="4" stroke-linecap="round"/></g>"#,
+                    ring(cx, cy, (RING - STROKE) / 2.0, STROKE, track, ink, None),
+                    cy - 7.0
+                ));
+                x += RING;
+                continue;
+            }
+            let arc = if item.dim {
+                ink
+            } else {
+                hue(item.kind, dark).unwrap_or(ink)
             };
-            let scale = GLYPH / 24.0;
             body.push_str(&format!(
-                r#"<path d="{}" transform="translate({x} {}) scale({scale})" fill="none" stroke="{glyph_color}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" opacity="{opacity}"/>"#,
-                glyph(item.kind),
-                (HEIGHT - GLYPH) / 2.0
+                r#"<g opacity="{opacity}">{}</g>"#,
+                ring(
+                    x + RING / 2.0,
+                    HEIGHT / 2.0,
+                    (RING - STROKE) / 2.0,
+                    STROKE,
+                    track,
+                    arc,
+                    item.percent
+                )
             ));
-            x += GLYPH + 4.0;
+            x += RING + 7.0;
             if let Some(initial) = item.initial {
                 let letter = initial.to_string();
-                let (left, width) = self.measure(&letter, INITIAL, 600);
+                let (left, width) = self.measure(&letter, INITIAL, 650);
                 body.push_str(&format!(
-                    r#"<text x="{}" y="{BASELINE}" font-family="{}" font-size="{INITIAL}" font-weight="600" fill="{foreground}" opacity="{}">{}</text>"#,
+                    r#"<text x="{}" y="{BASELINE}" font-family="{}" font-size="{INITIAL}" font-weight="650" fill="{ink}" opacity="{}">{}</text>"#,
                     x - left,
                     escape(&self.family),
-                    opacity * 0.75,
+                    opacity * 0.6,
                     escape(&letter)
                 ));
-                x += width + 4.0;
+                x += width + 5.0;
             }
             let text = percent_text(item);
-            let color = match (item.level, dark) {
-                _ if item.dim || item.percent.is_none() => foreground,
-                (LevelDto::Critical, true) => "#FF6369",
-                (LevelDto::Critical, false) => "#D93640",
-                (LevelDto::Warning, true) => "#F5B52E",
-                (LevelDto::Warning, false) => "#A86F00",
-                (LevelDto::Normal, _) => foreground,
-            };
             let (left, width) = self.measure(&text, TEXT, 500);
             body.push_str(&format!(
-                r#"<text x="{}" y="{BASELINE}" font-family="{}" font-size="{TEXT}" font-weight="500" fill="{color}" opacity="{opacity}">{}</text>"#,
+                r#"<text x="{}" y="{BASELINE}" font-family="{}" font-size="{TEXT}" font-weight="500" fill="{}" opacity="{opacity}">{}</text>"#,
                 x - left,
                 escape(&self.family),
+                level_ink(item, dark, ink),
                 escape(&text)
             ));
             x += width;
@@ -208,26 +254,30 @@ impl Renderer {
         self.rasterize(&svg, width, HEIGHT as u32)
     }
 
-    /// A 32 × 32 tray badge: rounded square in the provider's (or the warning) colour with
-    /// the number in white.
+    /// A 32 × 32 tray badge: a graphite dial with the ring in the provider's hue and the
+    /// number left inside (these trays have no room for text beside the icon).
     pub fn badge(&self, item: &TrayItem) -> Option<Picture> {
         const SIZE: f32 = 32.0;
-        let background = match (item.level, item.kind) {
-            _ if item.dim || item.percent.is_none() => "#6B7079",
-            (LevelDto::Critical, _) => "#E5484D",
-            (LevelDto::Warning, _) => "#D99A06",
-            (_, Some(ProviderKind::Claude)) => CLAUDE,
-            (_, Some(ProviderKind::Antigravity)) => ANTIGRAVITY,
-            _ => "#3A3E46",
+        const STROKE: f32 = 3.5;
+        let arc = if item.dim {
+            "#9C9C95"
+        } else {
+            hue(item.kind, true).unwrap_or("#F2F2EE")
+        };
+        let number = if item.dim {
+            "#C6C6C0"
+        } else {
+            level_ink(item, true, "#FFFFFF")
         };
         let text = item
             .percent
             .map_or_else(|| "—".to_owned(), |p| p.to_string());
-        let size = if text.chars().count() > 2 { 15.0 } else { 21.0 };
+        let size = if text.chars().count() > 2 { 11.5 } else { 15.0 };
         let (left, width) = self.measure(&text, size, 700);
         let x = (SIZE - width) / 2.0 - left;
         let svg = format!(
-            r##"<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><rect x="0.5" y="0.5" width="31" height="31" rx="7" fill="{background}"/><text x="{x}" y="{}" font-family="{}" font-size="{size}" font-weight="700" fill="#FFFFFF">{}</text></svg>"##,
+            r##"<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><circle cx="16" cy="16" r="16" fill="#1F2023"/>{}<text x="{x}" y="{}" font-family="{}" font-size="{size}" font-weight="700" fill="{number}">{}</text></svg>"##,
+            ring(16.0, 16.0, 13.0, STROKE, "#FFFFFF2E", arc, item.percent),
             SIZE / 2.0 + size * 0.36,
             escape(&self.family),
             escape(&text)
@@ -294,7 +344,7 @@ mod tests {
                 ))
                 .unwrap();
             assert_eq!((badge.width, badge.height), (32, 32));
-            assert!(painted(&badge) > 32 * 32 * 3 / 4);
+            assert!(painted(&badge) > 32 * 32 * 3 / 4 - 40);
         }
     }
 }

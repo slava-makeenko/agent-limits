@@ -65,6 +65,8 @@ export interface AccountView {
 export type Language = "system" | "en" | "ru";
 export type TrayMode = "perAccount" | "combined";
 export type HeadlineRule = "tightest" | "short";
+/** The look of the panel and the settings window. */
+export type Theme = "glass" | "classic" | "encoder";
 
 export interface NotificationSettings {
   enabled: boolean;
@@ -83,6 +85,8 @@ export interface Settings {
   /** perAccount: an entry per account in the menu bar / one tray icon each; combined: one. */
   trayMode: TrayMode;
   headline: HeadlineRule;
+  /** glass (default): minimal rows on the system glass; classic: the first look; encoder. */
+  theme: Theme;
   launchAtLogin: boolean;
   onboardingCompleted: boolean;
 }

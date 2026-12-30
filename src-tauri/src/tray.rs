@@ -16,6 +16,7 @@ use crate::windows;
 
 const MAIN: &str = "main";
 const PER_ACCOUNT: &str = "account:";
+const PER_PROVIDER: &str = "provider:";
 
 /// Menu item ids, handled in `main.rs`.
 pub const MENU_SHOW: &str = "show";
@@ -52,24 +53,73 @@ fn item(account: &AccountView, initial: Option<char>) -> TrayItem {
     }
 }
 
-/// The tightest of the accounts, under the app's own glyph.
-fn combined(accounts: &[&AccountView]) -> TrayItem {
+/// The tightest of `accounts`, under `kind`'s glyph (`None`: the app's own).
+fn tightest(accounts: &[&AccountView], kind: Option<ProviderKind>) -> TrayItem {
+    let fallback = accounts.first().map_or(
+        TrayItem {
+            kind: None,
+            initial: None,
+            percent: None,
+            level: LevelDto::Normal,
+            dim: false,
+        },
+        |a| item(a, None),
+    );
     let tightest = accounts
         .iter()
         .map(|a| item(a, None))
         .filter(|i| i.percent.is_some())
         .min_by_key(|i| i.percent);
     TrayItem {
-        kind: None,
+        kind,
         initial: None,
-        ..tightest.unwrap_or(TrayItem {
-            kind: None,
-            initial: None,
-            percent: None,
-            level: LevelDto::Normal,
-            dim: false,
-        })
+        ..tightest.unwrap_or(fallback)
     }
+}
+
+/// Up to this many accounts get an entry each; past it, every provider gets one.
+const SMART_LIMIT: usize = 3;
+
+/// One place in the tray and the accounts it stands for.
+struct Slot<'a> {
+    id: String,
+    accounts: Vec<&'a AccountView>,
+    item: TrayItem,
+}
+
+/// The smart "each account" mode: up to three accounts each in their own place (a letter
+/// tells two of one provider apart); more than that, one place per provider showing its
+/// tightest account, so the menu bar never grows past three.
+fn slots<'a>(visible: &[&'a AccountView]) -> Vec<Slot<'a>> {
+    if visible.len() <= SMART_LIMIT {
+        return visible
+            .iter()
+            .zip(initials(visible))
+            .map(|(a, initial)| Slot {
+                id: format!("{PER_ACCOUNT}{}", a.id),
+                accounts: vec![a],
+                item: item(a, initial),
+            })
+            .collect();
+    }
+    let mut groups: Vec<Vec<&AccountView>> = Vec::new();
+    for account in visible {
+        match groups.iter_mut().find(|g| g[0].kind == account.kind) {
+            Some(group) => group.push(account),
+            None => groups.push(vec![account]),
+        }
+    }
+    groups
+        .into_iter()
+        .map(|accounts| {
+            let kind = accounts[0].kind;
+            Slot {
+                id: format!("{PER_PROVIDER}{kind}"),
+                item: tightest(&accounts, ProviderKind::from_slug(kind)),
+                accounts,
+            }
+        })
+        .collect()
 }
 
 fn describe(account: &AccountView, lang: Lang) -> String {
@@ -152,45 +202,38 @@ impl TrayManager {
             .iter()
             .filter(|a| a.enabled && a.in_tray)
             .collect();
-        let tooltip_all = if visible.is_empty() {
-            "Agent Limits".to_owned()
-        } else {
-            visible
-                .iter()
-                .map(|a| describe(a, lang))
-                .collect::<Vec<_>>()
-                .join("\n")
-        };
-        let combine = state.settings.tray_mode == TrayModeDto::Combined || visible.is_empty();
-        if cfg!(target_os = "macos") {
-            let items = if combine {
-                vec![combined(&visible)]
+        let describe_all = |accounts: &[&AccountView]| {
+            if accounts.is_empty() {
+                "Agent Limits".to_owned()
             } else {
-                visible
+                accounts
                     .iter()
-                    .zip(initials(&visible))
-                    .map(|(a, initial)| item(a, initial))
-                    .collect()
-            };
+                    .map(|a| describe(a, lang))
+                    .collect::<Vec<_>>()
+                    .join("\n")
+            }
+        };
+        if state.settings.tray_mode == TrayModeDto::Combined || visible.is_empty() {
             return vec![Entry {
                 id: MAIN.into(),
-                items,
-                tooltip: tooltip_all,
+                items: vec![tightest(&visible, None)],
+                tooltip: describe_all(&visible),
             }];
         }
-        if combine {
+        let slots = slots(&visible);
+        if cfg!(target_os = "macos") {
             return vec![Entry {
                 id: MAIN.into(),
-                items: vec![combined(&visible)],
-                tooltip: tooltip_all,
+                items: slots.into_iter().map(|s| s.item).collect(),
+                tooltip: describe_all(&visible),
             }];
         }
-        visible
-            .iter()
-            .map(|a| Entry {
-                id: format!("{PER_ACCOUNT}{}", a.id),
-                items: vec![item(a, None)],
-                tooltip: describe(a, lang),
+        slots
+            .into_iter()
+            .map(|slot| Entry {
+                tooltip: describe_all(&slot.accounts),
+                id: slot.id,
+                items: vec![slot.item],
             })
             .collect()
     }
@@ -251,5 +294,102 @@ impl TrayManager {
         shown.ids = wanted;
         shown.signature = signature;
         shown.lang = Some(lang);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::dto::WindowView;
+
+    fn account(id: &str, kind: &'static str, label: &str, percent: f64) -> AccountView {
+        let headline = WindowView {
+            group: None,
+            minutes: 300,
+            remaining_percent: percent,
+            resets_at: None,
+            current: true,
+            level: LevelDto::Normal,
+        };
+        AccountView {
+            id: id.into(),
+            kind,
+            label: label.into(),
+            custom_label: None,
+            home: None,
+            enabled: true,
+            in_tray: true,
+            status: StatusDto::Ok,
+            error_detail: None,
+            refreshing: false,
+            stale: false,
+            measured_at: None,
+            identity: None,
+            windows: vec![headline.clone()],
+            headline: Some(headline),
+        }
+    }
+
+    #[test]
+    fn up_to_three_accounts_each_get_a_place() {
+        let accounts = [
+            account("a", "codex", "work", 96.0),
+            account("b", "codex", "personal", 64.0),
+            account("c", "claude", "Claude", 23.0),
+        ];
+        let visible: Vec<&AccountView> = accounts.iter().collect();
+        let slots = slots(&visible);
+        let items: Vec<_> = slots
+            .iter()
+            .map(|s| (s.item.initial, s.item.percent))
+            .collect();
+        assert_eq!(
+            items,
+            [
+                (Some('W'), Some(96)),
+                (Some('P'), Some(64)),
+                (None, Some(23))
+            ]
+        );
+        assert_eq!(slots[0].id, "account:a");
+    }
+
+    #[test]
+    fn more_than_three_fold_into_providers_with_their_tightest() {
+        let accounts = [
+            account("a", "codex", "work", 96.0),
+            account("b", "claude", "Claude", 23.0),
+            account("c", "codex", "personal", 64.0),
+            account("d", "codex", "spare", 81.0),
+        ];
+        let visible: Vec<&AccountView> = accounts.iter().collect();
+        let slots = slots(&visible);
+        let items: Vec<_> = slots
+            .iter()
+            .map(|s| (s.id.as_str(), s.item.kind, s.item.initial, s.item.percent))
+            .collect();
+        assert_eq!(
+            items,
+            [
+                ("provider:codex", Some(ProviderKind::Codex), None, Some(64)),
+                (
+                    "provider:claude",
+                    Some(ProviderKind::Claude),
+                    None,
+                    Some(23)
+                ),
+            ]
+        );
+        assert_eq!(slots[0].accounts.len(), 3);
+    }
+
+    #[test]
+    fn a_provider_without_numbers_keeps_its_state() {
+        let mut quiet = account("a", "codex", "work", 50.0);
+        quiet.headline = None;
+        quiet.status = StatusDto::SignedOut;
+        let item = tightest(&[&quiet], Some(ProviderKind::Codex));
+        assert_eq!(item.percent, None);
+        assert!(item.dim);
     }
 }

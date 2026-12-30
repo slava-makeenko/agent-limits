@@ -112,11 +112,12 @@ export function sampleAccount(
 function defaults(): AccountView[] {
   return [
     {
-      ...sampleAccount("work", "codex", "Work"),
+      ...sampleAccount("work", "codex", "Work Codex"),
       identity: { email: "dev@example.com", plan: "Pro", organization: "Example" },
     },
     {
-      ...sampleAccount("personal", "codex", "Personal", personal),
+      ...sampleAccount("personal", "codex", "Personal Codex", personal),
+      identity: { email: "someone.long-name@example.com", plan: "Plus", organization: null },
       windows: [meter(300, 24, 44), meter(10080, 73, 3210)],
     },
     {
@@ -185,6 +186,7 @@ export function initialState(scenario: string): AppState {
       notifications: { enabled: true, warning: true, critical: true, restored: true },
       trayMode: "perAccount",
       headline: "tightest",
+      theme: "glass",
       launchAtLogin: false,
       onboardingCompleted: scenario !== "onboarding",
     },

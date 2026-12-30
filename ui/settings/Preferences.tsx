@@ -105,6 +105,16 @@ export function Preferences(props: { session: Session; validity?: (valid: boolea
           ]}
           change={(language) => save({ language })}
         />
+        <Choice
+          label={t("theme")}
+          value={settings().theme}
+          options={[
+            ["glass", "glass"],
+            ["classic", "classic"],
+            ["encoder", "encoder"],
+          ]}
+          change={(theme) => save({ theme })}
+        />
         <Toggle
           label={t("launch")}
           checked={settings().launchAtLogin}

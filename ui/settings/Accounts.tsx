@@ -3,7 +3,7 @@ import type { AccountView, ProviderKind } from "../api";
 import type { Session } from "../App";
 import { AccountName } from "../components/AccountName";
 import { LoginCard } from "../components/LoginCard";
-import { identity } from "../format";
+import { Identity } from "../components/Identity";
 import { t } from "../i18n";
 import { Glyph, Icon, IconButton } from "../icons";
 import { move, providers, signedIn } from "./accountActions";
@@ -30,15 +30,17 @@ export function Accounts(props: { session: Session; focusRequest: number }) {
         <DiscoveryForm session={props.session} back={() => scan(false)} done={() => scan(false)} />
       }
     >
-      <For each={accounts().map((a) => a.id)} fallback={<p class="muted">{t("empty")}</p>}>
-        {(id, index) => (
-          <Account
-            session={props.session}
-            account={accounts().find((a) => a.id === id)!}
-            index={index()}
-          />
-        )}
-      </For>
+      <div class="account-list">
+        <For each={accounts().map((a) => a.id)} fallback={<p class="muted">{t("empty")}</p>}>
+          {(id, index) => (
+            <Account
+              session={props.session}
+              account={accounts().find((a) => a.id === id)!}
+              index={index()}
+            />
+          )}
+        </For>
+      </div>
       <AddForm session={props.session} providerRef={(element) => (provider = element)} />
       <button class="link" onClick={() => scan(true)}>
         {t("find")}
@@ -73,8 +75,8 @@ function Account(props: { session: Session; account: AccountView; index: number 
       <div class="line">
         <Glyph kind={account().kind} />
         <AccountName session={props.session} account={account()} />
-        <span class="muted grow truncate" title={identity(account().identity, true)}>
-          {identity(account().identity)}
+        <span class="grow line">
+          <Identity info={account().identity} class="muted" />
         </span>
         <span class="muted" title={account().errorDetail ?? undefined}>
           {t(account().status)}

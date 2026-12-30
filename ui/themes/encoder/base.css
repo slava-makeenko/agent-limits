@@ -1,0 +1,395 @@
+/* Two type sizes for the whole app: 12 (everything read) and 22 (numbers and titles). */
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+  background: var(--clear);
+  overflow: hidden;
+  color: var(--ink);
+  font:
+    12px/1.45 -apple-system,
+    BlinkMacSystemFont,
+    "SF Pro Text",
+    "Segoe UI Variable Text",
+    "Segoe UI",
+    system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: default;
+}
+input,
+code,
+.identity,
+.selectable {
+  -webkit-user-select: text;
+  user-select: text;
+}
+::selection {
+  background: color-mix(in srgb, var(--ink) 18%, transparent);
+  color: var(--ink);
+}
+#root {
+  display: grid;
+  place-items: start center;
+  position: relative;
+}
+h1,
+h2,
+p,
+fieldset {
+  margin: 0;
+}
+h1 {
+  font-size: 22px;
+  line-height: 1.2;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+h2,
+.legend-text {
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+fieldset {
+  padding: 0;
+  min-width: 0;
+  border: 0;
+}
+code {
+  font: 12px/1.4 ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace;
+  color: var(--ink-2);
+  background: var(--ground-sunk);
+  border-radius: 4px;
+  padding: 1px 5px;
+  overflow-wrap: anywhere;
+}
+
+/* Keys: every button is a key on the device. */
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+  min-width: 0;
+}
+button {
+  cursor: pointer;
+  white-space: nowrap;
+  flex: none;
+  font-weight: 600;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--key);
+  box-shadow: var(--key-shadow);
+  padding: 4px 10px;
+  transition:
+    background-color 120ms ease-out,
+    transform 80ms ease-out;
+}
+button:enabled:hover {
+  background: var(--n1);
+}
+button:enabled:active {
+  transform: translateY(1px);
+  box-shadow: none;
+}
+button:disabled,
+input:disabled,
+select:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+/* The one key per view that moves things on: the reversed plate of the finish. */
+.primary {
+  background: var(--plate);
+  border-color: var(--plate);
+  color: var(--on-plate);
+}
+.primary:enabled:hover {
+  background: color-mix(in srgb, var(--plate) 86%, var(--on-plate));
+}
+.plain,
+.icon-button,
+.label,
+.link {
+  background: var(--clear);
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+}
+.plain:enabled:hover,
+.link:enabled:hover,
+.label:enabled:hover {
+  background: var(--clear);
+}
+.plain {
+  color: var(--ink-3);
+  font-weight: 500;
+}
+.plain:enabled:hover {
+  color: var(--ink);
+}
+.link {
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--tick);
+  text-underline-offset: 3px;
+}
+.link:enabled:hover {
+  text-decoration-color: var(--ink);
+}
+a {
+  color: var(--ink);
+  text-decoration-color: var(--tick);
+  text-underline-offset: 3px;
+}
+
+/* Fields */
+input:not([type="checkbox"]),
+select {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--field);
+  padding: 4px 8px;
+  caret-color: var(--ink);
+}
+input::placeholder {
+  color: var(--ink-3);
+}
+select {
+  cursor: pointer;
+}
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+input:not([type="checkbox"]):focus-visible,
+select:focus-visible {
+  outline-offset: 0;
+}
+
+/* Switch: a slide switch on the case. */
+.toggle {
+  gap: 8px;
+  cursor: pointer;
+  width: fit-content;
+}
+input[type="checkbox"] {
+  margin: 0;
+  flex: none;
+  cursor: pointer;
+  accent-color: var(--legend);
+}
+.toggle input {
+  appearance: none;
+  width: 28px;
+  height: 16px;
+  border-radius: 4px;
+  background: var(--track);
+  box-shadow: inset 0 1px 1px #0000002e;
+  padding: 2px;
+  transition: background-color 160ms ease-out;
+}
+.toggle input::before {
+  content: "";
+  display: block;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: var(--cap);
+  box-shadow: 0 1px 1px #00000040;
+  transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+/* On: the reversed plate of the finish, the cap in its opposite, in both finishes. */
+.toggle input:checked {
+  background: var(--plate);
+}
+.toggle input:checked::before {
+  background: var(--on-plate);
+  transform: translateX(12px);
+}
+
+/* Layout helpers */
+.line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.grow {
+  flex: 1;
+  min-width: 0;
+}
+.truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.muted,
+.dim {
+  color: var(--ink-3);
+}
+.warning {
+  color: var(--warning-ink);
+}
+.critical,
+.remove {
+  color: var(--critical-ink);
+}
+.remove:enabled:hover {
+  color: var(--critical);
+}
+
+/* Glyphs: a key cap in the provider's encoder hue. */
+.glyph {
+  --hue: var(--ink-3);
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  background: var(--hue);
+  color: #fff;
+  box-shadow: inset 0 -1px 0 #00000026;
+}
+.glyph.codex {
+  --hue: var(--codex);
+}
+.glyph.claude {
+  --hue: var(--claude);
+}
+.glyph.antigravity {
+  --hue: var(--antigravity);
+}
+.glyph .icon {
+  width: 11px;
+  height: 11px;
+  stroke-width: 2.6;
+}
+.glyph.antigravity .icon {
+  stroke-width: 3.4;
+}
+.icon {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  vertical-align: middle;
+}
+.icon-button {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 5px;
+  color: var(--ink-3);
+}
+.icon-button:enabled:hover {
+  color: var(--ink);
+  background: var(--ground-sunk);
+}
+.label {
+  font-weight: 650;
+  max-width: 50%;
+  border-radius: 3px;
+  text-align: left;
+}
+.rename {
+  padding: 1px 4px;
+  max-width: 50%;
+}
+
+/* E-mail and plan: the e-mail shortens, the plan stays whole. */
+.identity {
+  display: flex;
+  min-width: 0;
+  white-space: nowrap;
+}
+.identity .plan {
+  flex: none;
+}
+
+/* Sign-in card */
+.login {
+  background: var(--ground-sunk);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  padding: 8px 10px;
+  margin-top: 8px;
+  overflow-wrap: anywhere;
+}
+.login .line + .line {
+  margin-top: 6px;
+}
+.login button {
+  padding: 2px 8px;
+}
+.success {
+  color: var(--success-ink);
+  font-weight: 600;
+  display: block;
+  animation: fade 150ms ease-out 3s forwards;
+}
+.spin {
+  animation: rotate 0.9s linear infinite;
+}
+@keyframes rotate {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes fade {
+  to {
+    opacity: 0;
+  }
+}
+.notice {
+  position: fixed;
+  bottom: 8px;
+  max-width: calc(100vw - 16px);
+  padding: 8px 10px;
+  background: var(--n1);
+  color: var(--critical-ink);
+  border: 1px solid var(--critical);
+  border-radius: 6px;
+  box-shadow: var(--shadow);
+  overflow-wrap: anywhere;
+}
+
+/* Scrollbars in the device's own greys. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--n5) transparent;
+}
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--n5);
+  border-radius: 4px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0ms !important;
+  }
+  .spin,
+  .success {
+    animation: none;
+  }
+}

@@ -3,16 +3,19 @@ import type { Session } from "../App";
 import { LoginCard } from "../components/LoginCard";
 import { t } from "../i18n";
 import { Glyph } from "../icons";
+import { Dial } from "../panel/Encoder";
 import { DiscoveryForm } from "./DiscoveryForm";
 import { Preferences } from "./Preferences";
 
 const steps = ["welcome", "accounts", "preferences", "done"] as const;
+const KINDS = ["codex", "claude", "antigravity"] as const;
 
 export function Onboarding(props: { session: Session }) {
   const { state, backend, run } = props.session;
   const [step, setStep] = createSignal(0);
   const [valid, setValid] = createSignal(true);
   const [signIns, setSignIns] = createSignal<string[]>([]);
+  const theme = () => state().settings.theme;
   const last = () => step() === steps.length - 1;
   function back() {
     setValid(true);
@@ -33,10 +36,13 @@ export function Onboarding(props: { session: Session }) {
   return (
     <section class="wizard">
       <div class="line step">
-        <span class="grow">{t("step", { step: step() + 1 })}</span>
-        <For each={steps}>
-          {(_, i) => <span class="mark" classList={{ active: i() <= step() }} />}
-        </For>
+        {/* The encoder deck prints its name on the bar; the other themes leave it bare. */}
+        <span class="grow">{theme() === "encoder" ? t("app") : ""}</span>
+        <span class="line marks" role="img" aria-label={t("step", { step: step() + 1 })}>
+          <For each={steps}>
+            {(_, i) => <span class="mark" classList={{ active: i() <= step() }} />}
+          </For>
+        </span>
       </div>
       <h1>{t(steps[step()]!)}</h1>
       <Show
@@ -47,6 +53,35 @@ export function Onboarding(props: { session: Session }) {
           <Switch>
             <Match when={step() === 0}>
               <p class="intro">{t("intro")}</p>
+              <Switch>
+                <Match when={theme() === "encoder"}>
+                  <div class="welcome-dials">
+                    <For each={KINDS}>
+                      {(kind) => (
+                        <figure class={`encoder ${kind}`}>
+                          <Dial value={100} />
+                          <figcaption class="line">
+                            <Glyph kind={kind} />
+                            {t(kind)}
+                          </figcaption>
+                        </figure>
+                      )}
+                    </For>
+                  </div>
+                </Match>
+                <Match when={theme() === "glass"}>
+                  <ul class="providers-row">
+                    <For each={KINDS}>
+                      {(kind) => (
+                        <li>
+                          <Glyph kind={kind} />
+                          <span aria-hidden="true">{t(kind)}</span>
+                        </li>
+                      )}
+                    </For>
+                  </ul>
+                </Match>
+              </Switch>
             </Match>
             <Match when={step() === 1}>
               <For each={signIns()}>

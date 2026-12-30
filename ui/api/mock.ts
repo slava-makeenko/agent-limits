@@ -5,6 +5,7 @@ import type {
   LoginEvent,
   Settings,
   SettingsSection,
+  Theme,
   WindowView,
 } from "./types";
 import { fixtures, initialState, sampleAccount, signedOut } from "./fixtures";
@@ -44,8 +45,9 @@ function channel<T>() {
 
 const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
-export function createMockBackend(scenario: string): Backend {
+export function createMockBackend(scenario: string, theme?: Theme): Backend {
   const state = initialState(scenario);
+  if (theme) state.settings.theme = theme;
   const disk = fixtures(state.accounts);
   const states = channel<AppState>();
   const logins = channel<LoginEvent>();

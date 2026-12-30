@@ -11,4 +11,4 @@ mod settings;
 
 pub use policy::{RefreshMode, RefreshPolicy};
 pub use service::{AccountEntry, AccountPatch, Deps, ImportRequest, LimitsService, ServiceError};
-pub use settings::{AppConfig, CacheData, Language, NotificationPrefs, Settings, TrayMode};
+pub use settings::{AppConfig, CacheData, Language, NotificationPrefs, Settings, Theme, TrayMode};

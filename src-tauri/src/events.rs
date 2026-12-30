@@ -14,7 +14,7 @@ use tokio::sync::Notify;
 use crate::dto;
 use crate::i18n::{self, Lang};
 use crate::tray::TrayManager;
-use crate::windows::PANEL;
+use crate::windows::{self, PANEL};
 
 /// Something changed; the publisher coalesces bursts into one update.
 #[derive(Default)]
@@ -79,6 +79,7 @@ pub fn publish(app: &AppHandle, service: &LimitsService, tray: &TrayManager, lan
         log::warn!("state not sent: {error}");
     }
     tray.update(app, &state, dark(app), current);
+    windows::apply_look(app, settings.theme);
 }
 
 /// Publishes after each burst of changes, and once a minute anyway (countdowns, windows

@@ -1,0 +1,331 @@
+/* The panel: a small instrument in the device's finish. */
+.panel {
+  width: min(320px, 100vw);
+  max-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--ground);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.codex {
+  --hue: var(--codex);
+}
+.claude {
+  --hue: var(--claude);
+}
+.antigravity {
+  --hue: var(--antigravity);
+}
+
+/* Legend bar */
+.legend {
+  flex: none;
+  height: 30px;
+  padding: 0 8px 0 12px;
+  gap: 2px;
+  background: var(--legend);
+  color: var(--on-legend);
+}
+.legend .icon-button {
+  color: var(--on-legend-2);
+}
+.legend .icon-button:enabled:hover {
+  color: var(--on-legend);
+  background: var(--legend-hover);
+}
+.legend .icon-button:focus-visible {
+  outline-color: var(--on-legend);
+}
+
+/* Next event */
+.next {
+  flex: none;
+  gap: 7px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--rule);
+  color: var(--ink-2);
+}
+.lamp {
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  flex: none;
+  background: var(--tick);
+}
+.lamp.warning {
+  background: var(--warning);
+}
+.lamp.critical {
+  background: var(--critical);
+}
+
+/* Encoder row */
+.encoders {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  row-gap: 8px;
+  padding: 10px 4px 9px;
+  border-bottom: 1px solid var(--rule);
+}
+.encoder {
+  margin: 0;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 2px;
+  min-width: 0;
+}
+.dial {
+  width: 48px;
+  height: 48px;
+  overflow: visible;
+}
+.dial .tick {
+  stroke: var(--tick);
+  stroke-width: 1;
+  stroke-linecap: round;
+}
+.dial .track,
+.dial .arc {
+  fill: none;
+  stroke-width: 3.5;
+  stroke-linecap: butt;
+}
+.dial .track {
+  stroke: var(--track);
+}
+.dial .arc {
+  stroke: var(--hue);
+  transition: stroke-dashoffset var(--sweep);
+}
+.dial .cap {
+  fill: var(--cap);
+  filter: drop-shadow(0 1px 1px #00000047);
+}
+.dial .pointer {
+  stroke: var(--pointer);
+  stroke-width: 2;
+  stroke-linecap: round;
+  transform-box: view-box;
+  transform-origin: 24px 24px;
+  transition: transform var(--sweep);
+}
+.encoder .value {
+  font-size: 22px;
+  font-weight: 650;
+  line-height: 26px;
+  letter-spacing: -0.02em;
+  padding: 0 5px;
+  border-radius: 4px;
+}
+.encoder .value.plate {
+  background: var(--plate);
+  color: var(--on-plate);
+}
+.encoder.warning .value:not(.plate) {
+  color: var(--warning-ink);
+}
+.encoder.critical .value:not(.plate) {
+  color: var(--critical-ink);
+}
+/* A long name takes a second line at a space; one long word ends in an ellipsis. A name
+   never breaks inside a word. */
+.encoder figcaption {
+  max-width: 100%;
+  padding: 0 2px;
+  color: var(--ink-3);
+  text-align: center;
+  line-height: 15px;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.encoder figcaption.word {
+  display: block;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.encoder.dim .arc {
+  stroke: var(--tick);
+}
+.encoder.dim .value {
+  color: var(--ink-3);
+}
+/* No reading: no pointer, so an empty dial never reads as 0% left. */
+.encoder.no-reading .arc,
+.encoder.no-reading .pointer {
+  visibility: hidden;
+}
+
+/* Account rows */
+.panel-body {
+  /* Not stretched: the window is sized to the content, see Panel's fit(). */
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow: auto;
+  overflow-x: hidden;
+}
+.account {
+  padding: 7px 12px 8px;
+}
+.account + .account {
+  border-top: 1px solid var(--rule);
+}
+.account-heading {
+  gap: 6px;
+  margin-bottom: 3px;
+}
+.account-heading .identity {
+  margin-left: auto;
+  color: var(--ink-3);
+}
+.panel .rename {
+  height: 18px;
+}
+/* The state mark: one fixed 14 px cell at the row's end. All fine is an unlit LED;
+   low windows light the whole cell. */
+.cell {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 3px;
+}
+.cell.fine::before,
+.cell.stale::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 2px;
+  background: var(--tick);
+}
+.cell.stale::before {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--warning);
+}
+.cell svg {
+  width: 10px;
+  height: 10px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+.cell .icon {
+  width: 12px;
+  height: 12px;
+  color: var(--ink-3);
+}
+.cell.warning {
+  background: var(--warning);
+  color: #141517;
+}
+.cell.critical {
+  background: var(--critical);
+  color: #fff;
+}
+.cell.error {
+  box-shadow: inset 0 0 0 1px var(--critical);
+  color: var(--critical-ink);
+}
+.pool + .pool {
+  margin-top: 5px;
+}
+.group {
+  color: var(--ink-3);
+  font-weight: 600;
+  margin-bottom: 1px;
+}
+.meters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 14px;
+}
+.period {
+  color: var(--ink-3);
+}
+.meter strong {
+  font-weight: 650;
+}
+.meter.warning strong {
+  color: var(--warning-ink);
+}
+.meter.critical strong {
+  color: var(--critical-ink);
+}
+.meter.dim strong {
+  color: var(--ink-3);
+}
+.track {
+  height: 4px;
+  margin-top: 3px;
+  background: var(--track);
+  border-radius: 1px;
+  overflow: hidden;
+}
+.track div {
+  height: 100%;
+  background: var(--hue, var(--ink-3));
+  border-radius: 1px;
+  transition: width var(--sweep);
+}
+.meter.dim .track div {
+  background: var(--tick);
+}
+/* The printed scale: one absolute scale, ticks at 0, 25, 50, 75 and 100%. */
+.scale {
+  height: 3px;
+  margin-top: 1px;
+  background: linear-gradient(90deg, var(--tick) 1px, transparent 0) 0 0 / calc((100% - 1px) / 4) 100%
+    repeat-x;
+}
+.countdown {
+  color: var(--ink-3);
+  line-height: 15px;
+}
+.notice-row {
+  color: var(--ink-3);
+  overflow-wrap: anywhere;
+}
+.notice-row button {
+  padding: 2px 8px;
+}
+.notice-row .link {
+  padding: 0;
+}
+.skeleton span {
+  display: block;
+  height: 38px;
+  border-radius: 3px;
+  background: linear-gradient(var(--track), var(--track)) 0 18px / 100% 4px no-repeat;
+}
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 22px 16px;
+  color: var(--ink-3);
+  text-align: center;
+}
+.panel footer {
+  flex: none;
+  padding: 5px 12px;
+  background: var(--ground-sunk);
+  border-top: 1px solid var(--rule);
+  color: var(--ink-3);
+}
+.panel footer .plain {
+  padding: 2px 4px;
+  margin-right: -4px;
+}
+.panel .login {
+  margin-top: 7px;
+}
+.panel .login button {
+  padding: 1px 7px;
+}

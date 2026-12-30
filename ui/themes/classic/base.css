@@ -165,6 +165,15 @@ a,
   padding: 1px 4px;
   max-width: 50%;
 }
+/* E-mail and plan: the e-mail shortens, the plan stays whole. */
+.identity {
+  display: flex;
+  min-width: 0;
+  white-space: nowrap;
+}
+.identity .plan {
+  flex: none;
+}
 .login {
   background: var(--raised);
   border-radius: 6px;
@@ -212,4 +221,11 @@ a,
   border: 1px solid var(--critical);
   border-radius: 7px;
   overflow-wrap: anywhere;
+}
+::selection {
+  background: color-mix(in srgb, var(--accent) 28%, transparent);
+}
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--raised) transparent;
 }

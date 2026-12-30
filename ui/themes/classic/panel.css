@@ -1,6 +1,6 @@
 .panel {
   width: min(320px, 100vw);
-  max-height: min(560px, 100vh);
+  max-height: 100vh;
   display: flex;
   flex-direction: column;
   border: 1px solid var(--border);
@@ -63,11 +63,6 @@
 .account-heading > .icon {
   width: 13px;
   height: 13px;
-}
-.identity {
-  margin-left: auto;
-  font-size: 10.5px;
-  color: var(--muted);
 }
 .panel .rename {
   height: 17px;

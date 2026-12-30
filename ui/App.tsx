@@ -1,4 +1,4 @@
-import { createEffect, createSignal, onCleanup, onMount, Show } from "solid-js";
+import { createEffect, createRenderEffect, createSignal, onCleanup, onMount, Show } from "solid-js";
 import type {
   AppState,
   Backend,
@@ -11,6 +11,7 @@ import { initialSection } from "./api/backend";
 import { locale, setLanguage, t } from "./i18n";
 import { Panel } from "./panel/Panel";
 import { SettingsWindow } from "./settings/SettingsWindow";
+import { applyTheme } from "./themes";
 import { IconButton } from "./icons";
 
 export interface Session {
@@ -102,6 +103,11 @@ export function App(props: { backend: Backend; kind: WindowKind }) {
     disposed = true;
     subscriptions.forEach((stop) => stop());
     timers.forEach((timer) => window.clearTimeout(timer));
+  });
+  // Before the windows render, so the first layout is already in the right theme.
+  createRenderEffect(() => {
+    const current = state();
+    if (current) applyTheme(current.settings.theme, current.platform);
   });
   createEffect(() => {
     setLanguage(state()?.settings.language ?? "system");

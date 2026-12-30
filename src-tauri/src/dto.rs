@@ -5,7 +5,8 @@ use std::path::PathBuf;
 
 use limits_application::ports::Discovery;
 use limits_application::{
-    AccountEntry, AccountPatch, ImportRequest, Language, NotificationPrefs, Settings, TrayMode,
+    AccountEntry, AccountPatch, ImportRequest, Language, NotificationPrefs, Settings, Theme,
+    TrayMode,
 };
 use limits_domain::{
     AccountIdentity, HeadlineRule, Level, ProviderKind, Thresholds, Timestamp, UsageError,
@@ -98,6 +99,14 @@ pub enum TrayModeDto {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub enum ThemeDto {
+    Glass,
+    Classic,
+    Encoder,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub enum HeadlineDto {
     Tightest,
     Short,
@@ -121,6 +130,7 @@ pub struct SettingsDto {
     pub notifications: NotificationsDto,
     pub tray_mode: TrayModeDto,
     pub headline: HeadlineDto,
+    pub theme: ThemeDto,
     pub launch_at_login: bool,
     pub onboarding_completed: bool,
 }
@@ -233,8 +243,19 @@ impl From<&Settings> for SettingsDto {
                 HeadlineRule::Tightest => HeadlineDto::Tightest,
                 HeadlineRule::Short => HeadlineDto::Short,
             },
+            theme: ThemeDto::from(s.theme),
             launch_at_login: s.launch_at_login,
             onboarding_completed: s.onboarding_completed,
+        }
+    }
+}
+
+impl From<Theme> for ThemeDto {
+    fn from(theme: Theme) -> Self {
+        match theme {
+            Theme::Glass => ThemeDto::Glass,
+            Theme::Classic => ThemeDto::Classic,
+            Theme::Encoder => ThemeDto::Encoder,
         }
     }
 }
@@ -265,6 +286,11 @@ impl TryFrom<SettingsDto> for Settings {
             headline: match dto.headline {
                 HeadlineDto::Tightest => HeadlineRule::Tightest,
                 HeadlineDto::Short => HeadlineRule::Short,
+            },
+            theme: match dto.theme {
+                ThemeDto::Glass => Theme::Glass,
+                ThemeDto::Classic => Theme::Classic,
+                ThemeDto::Encoder => Theme::Encoder,
             },
             launch_at_login: dto.launch_at_login,
             onboarding_completed: dto.onboarding_completed,
@@ -495,6 +521,7 @@ mod tests {
         let json = serde_json::to_value(&dto).unwrap();
         assert_eq!(json["trayMode"], "perAccount");
         assert_eq!(json["language"], "system");
+        assert_eq!(json["theme"], "glass");
         let back: SettingsDto = serde_json::from_value(json).unwrap();
         assert_eq!(Settings::try_from(back).unwrap(), Settings::default());
         let invalid = SettingsDto {

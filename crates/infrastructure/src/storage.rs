@@ -10,7 +10,9 @@ use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use limits_application::ports::{CacheStore, ConfigStore, StoreError};
-use limits_application::{AppConfig, CacheData, Language, NotificationPrefs, Settings, TrayMode};
+use limits_application::{
+    AppConfig, CacheData, Language, NotificationPrefs, Settings, Theme, TrayMode,
+};
 use limits_domain::{
     Account, AccountId, AccountIdentity, AlertMemory, HeadlineRule, Level, ProviderKind,
     SnapshotSource, Thresholds, Timestamp, UsageSnapshot, UsageWindow, WindowMemory,
@@ -59,6 +61,7 @@ struct SettingsRecord {
     notifications: NotificationsRecord,
     tray_mode: String,
     headline: String,
+    theme: String,
     launch_at_login: bool,
     onboarding_completed: bool,
 }
@@ -175,6 +178,12 @@ impl From<&Settings> for SettingsRecord {
                 HeadlineRule::Short => "short",
             }
             .into(),
+            theme: match s.theme {
+                Theme::Glass => "glass",
+                Theme::Classic => "classic",
+                Theme::Encoder => "encoder",
+            }
+            .into(),
             launch_at_login: s.launch_at_login,
             onboarding_completed: s.onboarding_completed,
         }
@@ -206,6 +215,12 @@ impl From<SettingsRecord> for Settings {
                 HeadlineRule::Short
             } else {
                 HeadlineRule::Tightest
+            },
+            // A file from before themes (or an unknown name) gets the default look.
+            theme: match r.theme.as_str() {
+                "classic" => Theme::Classic,
+                "encoder" => Theme::Encoder,
+                _ => Theme::Glass,
             },
             launch_at_login: r.launch_at_login,
             onboarding_completed: r.onboarding_completed,
@@ -488,6 +503,7 @@ mod tests {
                 thresholds: Thresholds::new(40, 5).unwrap(),
                 tray_mode: TrayMode::Combined,
                 headline: HeadlineRule::Short,
+                theme: Theme::Encoder,
                 onboarding_completed: true,
                 ..Settings::default()
             },
@@ -536,6 +552,11 @@ mod tests {
             config.settings.thresholds,
             Thresholds::DEFAULT,
             "invalid thresholds fall back"
+        );
+        assert_eq!(
+            config.settings.theme,
+            Theme::Glass,
+            "a file from before themes"
         );
         fs::remove_dir_all(dir).unwrap();
     }

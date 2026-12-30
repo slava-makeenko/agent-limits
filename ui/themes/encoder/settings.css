@@ -1,0 +1,243 @@
+/* The settings window: the same device, opened up. */
+.settings {
+  width: 100vw;
+  height: 100vh;
+  background: var(--ground);
+  display: flex;
+  flex-direction: column;
+}
+
+/* Tabs on the graphite legend bar */
+.settings nav {
+  flex: none;
+  height: 34px;
+  padding: 0 24px;
+  gap: 4px;
+  background: var(--legend);
+}
+.settings nav button {
+  height: 22px;
+  padding: 0 10px;
+  border-radius: 4px;
+  color: var(--on-legend-2);
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.settings nav button:enabled:hover {
+  color: var(--on-legend);
+  background: var(--legend-hover);
+}
+.settings nav [aria-current] {
+  color: var(--legend);
+  background: var(--on-legend);
+}
+.settings nav [aria-current]:enabled:hover {
+  color: var(--legend);
+  background: var(--on-legend);
+}
+.settings nav button:focus-visible {
+  outline-color: var(--on-legend);
+}
+
+.content,
+.scroll {
+  overflow: auto;
+  flex: 1;
+  min-height: 0;
+}
+.content {
+  padding: 4px 24px 20px;
+}
+
+/* Account rows */
+.managed,
+.provider {
+  padding: 11px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.managed .label {
+  max-width: 38%;
+}
+.controls {
+  margin: 6px 0 0 24px;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+.controls .toggle:nth-child(2) {
+  margin-right: auto;
+}
+.managed [role="alert"] {
+  margin-top: 5px;
+  text-align: right;
+}
+.add-form {
+  margin: 16px 0 12px;
+  padding: 10px;
+  background: var(--ground-sunk);
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+}
+.add-form select {
+  min-width: 130px;
+}
+.content > p,
+.account-list > p {
+  margin-top: 18px;
+}
+
+/* Preferences */
+.preferences fieldset {
+  display: grid;
+  gap: 12px;
+  padding: 16px 0;
+}
+.preferences fieldset + fieldset {
+  border-top: 1px solid var(--rule);
+}
+.choice select {
+  width: 52%;
+}
+.thresholds,
+.kinds {
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.thresholds input {
+  width: 58px;
+  margin-left: 6px;
+}
+.thresholds [aria-invalid="true"] {
+  border-color: var(--critical);
+}
+.kinds {
+  color: var(--ink-2);
+}
+
+/* About */
+.about {
+  margin-top: 28px;
+}
+.about p {
+  margin: 4px 0 10px;
+}
+.about > .line {
+  margin-top: 22px;
+}
+
+/* Onboarding wizard */
+.wizard {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+  padding: 0 30px;
+}
+.step {
+  flex: none;
+  height: 34px;
+  margin: 0 -30px;
+  padding: 0 30px;
+  gap: 5px;
+  background: var(--legend);
+  color: var(--on-legend-2);
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+/* One LED per step: lit up to the current one. */
+.mark {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: #ffffff26;
+  transition: background-color 160ms ease-out;
+}
+.mark.active {
+  background: var(--on-legend);
+}
+.wizard h1 {
+  margin: 24px 0 4px;
+}
+.intro {
+  line-height: 1.6;
+  max-width: 480px;
+  margin-top: 10px;
+  color: var(--ink-2);
+}
+/* The three providers as the device's encoders, each turned up to full. */
+.welcome-dials {
+  display: flex;
+  gap: 36px;
+  margin-top: 32px;
+}
+.welcome-dials .dial {
+  width: 88px;
+  height: 88px;
+}
+.welcome-dials figcaption {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+  color: var(--ink);
+  font-weight: 600;
+  justify-content: center;
+}
+.marks {
+  gap: 5px;
+}
+.wizard .scroll {
+  margin-inline: -4px;
+  padding-inline: 4px;
+}
+.wizard .preferences fieldset {
+  padding: 13px 0;
+}
+.actions {
+  padding: 14px 0;
+  flex: none;
+}
+.wizard .actions {
+  border-top: 1px solid var(--rule);
+}
+.actions .primary {
+  margin-left: auto;
+  min-width: 96px;
+}
+
+/* Discovery */
+.discovery p {
+  padding: 12px 0;
+}
+.provider {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.provider:last-child {
+  border: 0;
+}
+.provider .muted,
+.provider code {
+  color: var(--ink-3);
+}
+.provider code {
+  margin-left: 24px;
+  width: fit-content;
+}
+.found,
+.extra {
+  padding-left: 3px;
+}
+.found input:not([type="checkbox"]),
+.extra input {
+  width: 40%;
+}
+.extra {
+  padding-left: 24px;
+}
+.provider .link {
+  margin-left: 24px;
+  width: fit-content;
+  gap: 5px;
+}

@@ -3,6 +3,7 @@
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
+use limits_application::Theme;
 use tauri::{
     AppHandle, Emitter, Manager, PhysicalPosition, Rect, WebviewUrl, WebviewWindow,
     WebviewWindowBuilder,
@@ -11,7 +12,9 @@ use tauri::{
 pub const PANEL: &str = "panel";
 pub const SETTINGS: &str = "settings";
 const PANEL_WIDTH: f64 = 320.0;
-const PANEL_MAX_HEIGHT: f64 = 560.0;
+const PANEL_MIN_HEIGHT: f64 = 120.0;
+/// When the screen is unknown.
+const PANEL_FALLBACK_MAX_HEIGHT: f64 = 560.0;
 
 /// When the panel was last shown or hidden: a click on the tray icon first blurs the
 /// open panel (hiding it), and must then not show it again at once.
@@ -19,6 +22,9 @@ const PANEL_MAX_HEIGHT: f64 = 560.0;
 pub struct PanelState {
     hidden_at: Mutex<Option<Instant>>,
     shown_at: Mutex<Option<Instant>>,
+    /// The theme whose window material is in place, so a publish that changes nothing
+    /// does not redo it.
+    look: Mutex<Option<Theme>>,
 }
 
 fn panel_state(app: &AppHandle) -> tauri::State<'_, PanelState> {
@@ -32,7 +38,8 @@ pub fn create_panel(app: &AppHandle) -> tauri::Result<WebviewWindow> {
         .resizable(false)
         .decorations(false)
         .transparent(true)
-        .shadow(false)
+        // macOS draws the shadow around the card's own shape; elsewhere it would be a box.
+        .shadow(cfg!(target_os = "macos"))
         .skip_taskbar(true)
         .always_on_top(true)
         .visible(false)
@@ -149,13 +156,65 @@ pub fn show_panel(app: &AppHandle, anchor: Option<Rect>) {
     let _ = panel.set_focus();
 }
 
+/// Corner radius of the glass under the panel: the card's radius in the glass theme's CSS.
+#[cfg(target_os = "macos")]
+const GLASS_RADIUS: f64 = 16.0;
+
+/// Puts the panel on the system's own glass for the glass theme: Liquid Glass on macOS 26
+/// and later, the popover material before it. Other themes, and Windows and Linux, paint
+/// their own opaque card instead.
+pub fn apply_look(app: &AppHandle, theme: Theme) {
+    // Only macOS has a material to put under the panel.
+    #[cfg_attr(not(target_os = "macos"), allow(unused_variables))]
+    let Some(panel) = app.get_webview_window(PANEL) else {
+        return;
+    };
+    let state = panel_state(app);
+    let mut look = state.look.lock().unwrap_or_else(|p| p.into_inner());
+    if *look == Some(theme) {
+        return;
+    }
+    *look = Some(theme);
+    #[cfg(target_os = "macos")]
+    {
+        use tauri::window::{Effect, EffectState, EffectsBuilder};
+        let effects = (theme == Theme::Glass).then(|| {
+            EffectsBuilder::new()
+                .effects([Effect::LiquidGlassRegular, Effect::Popover])
+                .state(EffectState::Active)
+                .radius(GLASS_RADIUS)
+                .build()
+        });
+        if let Err(error) = panel.set_effects(effects) {
+            log::warn!("panel material not applied: {error}");
+        }
+        // The glass view brings its own edge; the window shadow under it drew a grey square
+        // behind the rounded corners. The other themes draw an opaque card and keep it.
+        let _ = panel.set_shadow(theme != Theme::Glass);
+    }
+}
+
 /// The UI measured its content: the panel window takes that height.
 pub fn fit_panel(app: &AppHandle, height: f64) {
     let Some(panel) = app.get_webview_window(PANEL) else {
         return;
     };
-    let height = height.clamp(120.0, PANEL_MAX_HEIGHT);
+    let height = height.clamp(PANEL_MIN_HEIGHT, max_panel_height(&panel));
     let _ = panel.set_size(tauri::LogicalSize::new(PANEL_WIDTH, height));
+}
+
+/// The panel grows with its content up to its screen's work area, so every account stays
+/// in view without scrolling; only a screen too short for them makes the list scroll.
+fn max_panel_height(panel: &WebviewWindow) -> f64 {
+    panel
+        .current_monitor()
+        .ok()
+        .flatten()
+        .or_else(|| panel.primary_monitor().ok().flatten())
+        .map_or(PANEL_FALLBACK_MAX_HEIGHT, |monitor| {
+            f64::from(monitor.work_area().size.height) / monitor.scale_factor() - 24.0
+        })
+        .max(PANEL_MIN_HEIGHT)
 }
 
 /// Under the tray icon (menu bar or a top taskbar), above it (bottom taskbar), inside the
