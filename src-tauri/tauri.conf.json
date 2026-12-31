@@ -39,7 +39,7 @@
   },
   "plugins": {
     "updater": {
-      "pubkey": "",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDNENjlEMTkzNTlGRTJBMzUKUldRMUt2NVprOUZwUGZRazJvM0krL0orczRPRGNyc2hNNVdJS29qQnhVazNUTkQrVE81eGVXbTkK",
       "endpoints": [
         "https://github.com/slava-makeenko/agent-limits/releases/latest/download/latest.json"
       ]

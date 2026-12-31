@@ -48,6 +48,10 @@ npm run tauri dev      # run
 npm run tauri build    # installers in target/release/bundle
 ```
 
+`tauri build` also signs the update files, so it needs the private key in
+`TAURI_SIGNING_PRIVATE_KEY`. Without the key, build only the installers:
+`npm run tauri build -- --config '{"bundle":{"createUpdaterArtifacts":false}}'`.
+
 The UI runs in a browser with a mock core. After `npm run dev`, open these addresses:
 
 - `http://localhost:1420/?window=panel`
