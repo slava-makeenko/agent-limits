@@ -533,3 +533,109 @@ async fn discovery_marks_watched_accounts() {
     assert!(h.service.discover().await.accounts[0].already_added);
     assert!(h.config.saves.load(Ordering::SeqCst) >= 1);
 }
+
+#[tokio::test]
+async fn a_read_started_before_a_sign_in_is_read_again() {
+    // The first read answers for the state before the sign-in; the second for after it.
+    let h = harness(vec![Ok(10.0), Ok(42.0)]);
+    let created = h.service.create_account(ProviderKind::Codex, None).unwrap();
+    let (_, signed) = futures::join!(
+        h.service.refresh(&created, RefreshMode::Force),
+        h.service.sign_in(&created, &|_| {}),
+    );
+    signed.unwrap();
+    assert_eq!(h.reader.calls.load(Ordering::SeqCst), 2);
+    let entry = &h.service.entries()[0];
+    assert!(!entry.refreshing);
+    assert_eq!(
+        entry.usage.snapshot.as_ref().unwrap().windows[0].used_percent,
+        42.0
+    );
+}
+
+#[tokio::test]
+async fn an_older_cache_snapshot_never_overwrites_a_newer_one() {
+    let h = harness(vec![Ok(10.0)]);
+    let newer = CacheData {
+        snapshots: Vec::new(),
+        alerts: AlertMemory::default(),
+    };
+    let mut older = newer.clone();
+    older.snapshots.push((
+        id("codex"),
+        UsageSnapshot {
+            windows: Vec::new(),
+            measured_at: Timestamp::from_millis(1),
+            source: SnapshotSource::Live,
+            identity: None,
+        },
+    ));
+    h.service.save_cache(&(2, newer));
+    h.service.save_cache(&(1, older));
+    assert!(h.cache.0.lock().unwrap().snapshots.is_empty());
+}
+
+#[tokio::test]
+async fn a_long_taken_name_still_gets_an_id() {
+    let h = harness(vec![]);
+    let name = "a".repeat(64);
+    let request = |kind| ImportRequest {
+        kind,
+        home: Some(PathBuf::from(format!("/tmp/{name}"))),
+        label: None,
+    };
+    let added = h
+        .service
+        .import(vec![
+            request(ProviderKind::Codex),
+            request(ProviderKind::Claude),
+        ])
+        .unwrap();
+    assert_eq!(added.len(), 2);
+    assert_eq!(added[1].as_str(), format!("{}-2", "a".repeat(62)));
+}
+
+#[tokio::test]
+async fn a_switched_off_account_sends_no_alerts() {
+    let h = harness(vec![Ok(95.0)]);
+    h.service.import(vec![codex_default()]).unwrap();
+    let codex = id("codex");
+    h.service.refresh(&codex, RefreshMode::Force).await;
+    let alerts = h.notifier.0.lock().unwrap().len();
+    h.service
+        .update_account(
+            &codex,
+            AccountPatch {
+                enabled: Some(false),
+                in_tray: None,
+            },
+        )
+        .unwrap();
+    h.clock.advance(10_000_000);
+    h.service.tick().await;
+    assert_eq!(h.notifier.0.lock().unwrap().len(), alerts);
+}
+
+/// A config file that could be neither read nor moved aside.
+struct StuckConfig;
+
+impl ConfigStore for StuckConfig {
+    fn load(&self) -> Result<Option<AppConfig>, StoreError> {
+        Err(StoreError("permission denied".into()))
+    }
+    fn save(&self, _: &AppConfig) -> Result<(), StoreError> {
+        panic!("must not save over a config it could not read");
+    }
+}
+
+#[tokio::test]
+async fn an_unreadable_config_is_never_saved_over() {
+    let h = harness(vec![]);
+    let service = LimitsService::new(Deps {
+        config: Arc::new(StuckConfig),
+        ..h.service.deps.clone()
+    });
+    assert!(service.import(vec![codex_default()]).is_err());
+    // Refused before the state changed: nothing to show that would vanish on restart.
+    assert!(service.entries().is_empty());
+}

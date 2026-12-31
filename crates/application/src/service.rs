@@ -16,6 +16,7 @@ use crate::ports::{
 use crate::{AppConfig, CacheData, RefreshMode, RefreshPolicy, Settings};
 
 /// The adapters the service works with.
+#[derive(Clone)]
 pub struct Deps {
     pub readers: HashMap<ProviderKind, Arc<dyn UsageReader>>,
     pub config: Arc<dyn ConfigStore>,
@@ -90,6 +91,12 @@ struct State {
     /// Running sign-ins with the generation that started them.
     sign_ins: HashMap<AccountId, (u64, AbortHandle)>,
     next_sign_in: u64,
+    /// Accounts whose running read started before something that makes its answer wrong
+    /// (a sign-in that just succeeded, the account removed and added again): the answer
+    /// is dropped and the account read again.
+    outdated: HashSet<AccountId>,
+    /// Numbers each cache snapshot, so an older one never overwrites a newer one.
+    cache_revision: u64,
 }
 
 impl State {
@@ -105,7 +112,9 @@ impl State {
             .ok_or_else(|| ServiceError::UnknownAccount(id.clone()))
     }
 
-    fn cache(&self) -> CacheData {
+    /// What the cache file should hold now, numbered (see `LimitsService::save_cache`).
+    fn cache(&mut self) -> (u64, CacheData) {
+        self.cache_revision += 1;
         let snapshots = self
             .config
             .accounts
@@ -115,10 +124,13 @@ impl State {
                 Some((a.id.clone(), snapshot))
             })
             .collect();
-        CacheData {
-            snapshots,
-            alerts: self.alerts.clone(),
-        }
+        (
+            self.cache_revision,
+            CacheData {
+                snapshots,
+                alerts: self.alerts.clone(),
+            },
+        )
     }
 
     fn unused_id(&self, base: &str) -> AccountId {
@@ -129,9 +141,18 @@ impl State {
                 .any(|a| a.id.as_str() == candidate)
         };
         let mut candidate = base.to_owned();
-        let mut n = 2;
+        let mut n = 2u32;
         while taken(&candidate) || AccountId::new(candidate.clone()).is_err() {
-            candidate = format!("{base}-{n}");
+            // Shorten the base so the suffix still fits the 64-character limit.
+            let suffix = format!("-{n}");
+            let room = 64usize.saturating_sub(suffix.len());
+            let stem: String = base.chars().take(room).collect();
+            let stem = if stem.is_empty() {
+                "account".to_owned()
+            } else {
+                stem
+            };
+            candidate = format!("{stem}{suffix}");
             n += 1;
         }
         AccountId::new(candidate).expect("checked above")
@@ -139,14 +160,19 @@ impl State {
 }
 
 /// Clears the "refreshing" mark however a read ends (finished, failed, cancelled, panicked).
+/// Takes the "refreshing" mark off if the read is dropped half-way. Disarmed once the read
+/// clears the mark itself: a later read of the same account may own it by then.
 struct RefreshMark<'a> {
     service: &'a LimitsService,
     id: AccountId,
+    armed: bool,
 }
 
 impl Drop for RefreshMark<'_> {
     fn drop(&mut self) {
-        self.service.lock().refreshing.remove(&self.id);
+        if self.armed {
+            self.service.lock().refreshing.remove(&self.id);
+        }
     }
 }
 
@@ -156,6 +182,10 @@ pub struct LimitsService {
     deps: Deps,
     state: Mutex<State>,
     first_run: bool,
+    /// Held while the cache file is written; the revision last written.
+    cache_writer: Mutex<u64>,
+    /// The config file could not be read or moved aside: changes are refused.
+    config_blocked: bool,
 }
 
 fn base36(mut value: u64) -> String {
@@ -174,11 +204,14 @@ fn base36(mut value: u64) -> String {
 
 impl LimitsService {
     pub fn new(deps: Deps) -> Self {
-        let (config, first_run) = match deps.config.load() {
+        let loaded = deps.config.load();
+        // A config that could neither be read nor moved aside must not be saved over.
+        let config_blocked = loaded.is_err();
+        let (config, first_run) = match loaded {
             Ok(Some(config)) => (config, false),
             Ok(None) => (AppConfig::default(), true),
             Err(error) => {
-                log::error!("config unreadable, starting fresh: {error}");
+                log::error!("config unreadable and not moved aside; not saving over it: {error}");
                 (AppConfig::default(), true)
             }
         };
@@ -198,11 +231,15 @@ impl LimitsService {
             alerts: cache.alerts,
             sign_ins: HashMap::new(),
             next_sign_in: 0,
+            outdated: HashSet::new(),
+            cache_revision: 0,
         };
         Self {
             deps,
             state: Mutex::new(state),
             first_run,
+            cache_writer: Mutex::new(0),
+            config_blocked,
         }
     }
 
@@ -217,14 +254,34 @@ impl LimitsService {
         self.deps.listener.changed();
     }
 
+    /// Every use case that changes the config asks first, before touching the state: with
+    /// the file unreadable, a change would live in memory only and be lost on restart.
+    fn writable(&self) -> Result<(), ServiceError> {
+        if self.config_blocked {
+            return Err(ServiceError::Store(
+                "the settings file could not be read; restart the app after fixing it".into(),
+            ));
+        }
+        Ok(())
+    }
+
     fn save_config(&self, state: &State) -> Result<(), ServiceError> {
+        self.writable()?;
         self.deps
             .config
             .save(&state.config)
             .map_err(|e| ServiceError::Store(e.0))
     }
 
-    fn save_cache(&self, cache: &CacheData) {
+    /// Writes a cache snapshot taken under the state lock. One writer at a time (they share
+    /// a temporary file), and a snapshot older than the last written one is skipped: two
+    /// reads finishing together must not leave the older numbers on disk.
+    fn save_cache(&self, (revision, cache): &(u64, CacheData)) {
+        let mut written = self.cache_writer.lock().unwrap_or_else(|p| p.into_inner());
+        if *revision <= *written {
+            return;
+        }
+        *written = *revision;
         if let Err(error) = self.deps.cache.save(cache) {
             log::warn!("cache not saved: {error}");
         }
@@ -239,7 +296,11 @@ impl LimitsService {
         let accounts: Vec<(Alert, Account)> = alerts
             .iter()
             .filter(|alert| prefs.allows(alert.kind))
-            .filter_map(|alert| Some((alert.clone(), state.account(&alert.account)?.clone())))
+            // Not for an account switched off since the alert was due.
+            .filter_map(|alert| {
+                let account = state.account(&alert.account).filter(|a| a.enabled)?;
+                Some((alert.clone(), account.clone()))
+            })
             .collect();
         drop(state);
         for (alert, account) in &accounts {
@@ -296,16 +357,18 @@ impl LimitsService {
             {
                 return;
             }
-            let with_identity = state
-                .identity_checked
-                .get(id)
-                .is_none_or(|at| at.millis_until(now) >= self.deps.policy.identity_millis);
+            let with_identity = state.identity_checked.get(id).is_none_or(|at| {
+                // In the future: the clock was set back; ask again rather than wait.
+                let elapsed = at.millis_until(now);
+                elapsed < 0 || elapsed >= self.deps.policy.identity_millis
+            });
             state.refreshing.insert(id.clone());
             (account, with_identity)
         };
-        let _mark = RefreshMark {
+        let mut mark = RefreshMark {
             service: self,
             id: id.clone(),
+            armed: true,
         };
         self.changed();
 
@@ -315,14 +378,19 @@ impl LimitsService {
         };
 
         let finished = self.deps.clock.now();
-        let (alerts, cache) = {
+        // `None`: the answer is dropped (decided under the lock, acted on after it).
+        let recorded = 'record: {
             let mut state = self.lock();
             state.refreshing.remove(id);
+            mark.armed = false;
             // Removed while reading: drop the result instead of bringing the account back.
             if state.account(id).is_none() {
-                drop(state);
-                self.changed();
-                return;
+                state.outdated.remove(id);
+                break 'record None;
+            }
+            // Started before a sign-in or a re-add: the answer describes the old state.
+            if state.outdated.remove(id) {
+                break 'record Some(None);
             }
             if with_identity && result.as_ref().is_ok_and(|s| s.identity.is_some()) {
                 state.identity_checked.insert(id.clone(), finished);
@@ -338,11 +406,22 @@ impl LimitsService {
                 Some(snapshot) => state.alerts.observe(id, &snapshot, thresholds, finished),
                 None => Vec::new(),
             };
-            (alerts, state.cache())
+            Some(Some((alerts, state.cache())))
         };
-        self.save_cache(&cache);
-        self.notify(&alerts);
-        self.changed();
+        match recorded {
+            Some(Some((alerts, cache))) => {
+                self.save_cache(&cache);
+                self.notify(&alerts);
+                self.changed();
+            }
+            Some(None) => {
+                drop(mark);
+                // The spinner goes even if the account can't be read again (switched off).
+                self.changed();
+                Box::pin(self.refresh(id, RefreshMode::Force)).await;
+            }
+            None => self.changed(),
+        }
     }
 
     /// Reads every enabled account, in parallel, each if `mode` says so.
@@ -413,6 +492,7 @@ impl LimitsService {
 
     /// Starts watching sign-ins found on this computer. Already watched ones are skipped.
     pub fn import(&self, requests: Vec<ImportRequest>) -> Result<Vec<AccountId>, ServiceError> {
+        self.writable()?;
         let mut state = self.lock();
         let mut added = Vec::new();
         for request in requests {
@@ -456,6 +536,7 @@ impl LimitsService {
         kind: ProviderKind,
         label: Option<&str>,
     ) -> Result<AccountId, ServiceError> {
+        self.writable()?;
         let mut state = self.lock();
         if !kind.supports_multiple_accounts()
             && state.config.accounts.iter().any(|a| a.kind == kind)
@@ -527,6 +608,15 @@ impl LimitsService {
         self.changed();
         let result = outcome.unwrap_or(Err(SignInError::Cancelled));
         if result.is_ok() {
+            {
+                // A read that started before the sign-in finished would report the old
+                // state; it reads again when it ends. The refresh below then returns at once,
+                // so the new numbers arrive after this call returns.
+                let mut state = self.lock();
+                if state.refreshing.contains(id) {
+                    state.outdated.insert(id.clone());
+                }
+            }
             self.refresh(id, RefreshMode::Force).await;
         }
         result
@@ -541,6 +631,7 @@ impl LimitsService {
     }
 
     pub fn rename(&self, id: &AccountId, label: Option<&str>) -> Result<(), ServiceError> {
+        self.writable()?;
         let mut state = self.lock();
         state.account_mut(id)?.label = label.and_then(normalize_label);
         self.save_config(&state)?;
@@ -551,6 +642,7 @@ impl LimitsService {
 
     /// Stops watching; the CLI's folder and its sign-in are left alone.
     pub fn remove(&self, id: &AccountId) -> Result<(), ServiceError> {
+        self.writable()?;
         let mut state = self.lock();
         let before = state.config.accounts.len();
         state.config.accounts.retain(|a| &a.id != id);
@@ -560,6 +652,11 @@ impl LimitsService {
         state.usage.remove(id);
         state.identity_checked.remove(id);
         state.alerts.forget_account(id);
+        // A read still running belongs to the removed account, even if one with the same
+        // id is added before it ends.
+        if state.refreshing.contains(id) {
+            state.outdated.insert(id.clone());
+        }
         if let Some((_, handle)) = state.sign_ins.remove(id) {
             handle.abort();
         }
@@ -572,6 +669,7 @@ impl LimitsService {
     }
 
     pub fn update_account(&self, id: &AccountId, patch: AccountPatch) -> Result<(), ServiceError> {
+        self.writable()?;
         let mut state = self.lock();
         let account = state.account_mut(id)?;
         if let Some(enabled) = patch.enabled {
@@ -588,6 +686,7 @@ impl LimitsService {
 
     /// `ids` must list every account exactly once.
     pub fn reorder(&self, ids: &[AccountId]) -> Result<(), ServiceError> {
+        self.writable()?;
         let mut state = self.lock();
         let accounts = &state.config.accounts;
         let unique: HashSet<&AccountId> = ids.iter().collect();
@@ -611,6 +710,7 @@ impl LimitsService {
     // ---- Settings ----
 
     pub fn update_settings(&self, settings: Settings) -> Result<(), ServiceError> {
+        self.writable()?;
         let mut state = self.lock();
         // Onboarding completion is its own use case; a settings form cannot undo it.
         let completed = state.config.settings.onboarding_completed;
@@ -625,6 +725,7 @@ impl LimitsService {
     }
 
     pub fn complete_onboarding(&self) -> Result<(), ServiceError> {
+        self.writable()?;
         let mut state = self.lock();
         state.config.settings.onboarding_completed = true;
         self.save_config(&state)?;

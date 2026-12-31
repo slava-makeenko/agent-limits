@@ -32,6 +32,8 @@ export function App(props: { backend: Backend; kind: WindowKind }) {
   const [logins, setLogins] = createSignal(new Map<string, LoginEvent>());
   const timers = new Map<string, number>();
   const received = new Map<string, number>();
+  /** Accounts some published state has listed: only their disappearance drops a card. */
+  const known = new Set<string>();
   const subscriptions: Unsubscribe[] = [];
   let disposed = false;
 
@@ -45,7 +47,9 @@ export function App(props: { backend: Backend; kind: WindowKind }) {
     timers.delete(id);
     received.set(id, Date.now());
     setLogins((prev) => new Map(prev).set(id, event));
-    if (event.phase === "succeeded" || event.phase === "cancelled") {
+    // Success clears itself. A cancel keeps its Retry while the account is signed out
+    // (onboarding has no other place for it); the effect below drops it once it isn't.
+    if (event.phase === "succeeded") {
       timers.set(
         id,
         window.setTimeout(() => {
@@ -79,10 +83,14 @@ export function App(props: { backend: Backend; kind: WindowKind }) {
   createEffect(() => {
     const accounts = state()?.accounts;
     if (!accounts) return;
+    for (const account of accounts) known.add(account.id);
     const current = logins();
     const outdated = [...current].filter(([id, event]) => {
       const account = accounts.find((a) => a.id === id);
-      if (!account) return true;
+      // An account just added signs in before the state that lists it is published.
+      if (!account) return known.has(id);
+      // Signed in after all (in a terminal, say): a cancel's Retry is no longer needed.
+      if (event.phase === "cancelled") return account.status === "ok";
       return (
         event.phase === "failed" &&
         account.status === "ok" &&

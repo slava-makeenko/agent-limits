@@ -375,6 +375,18 @@ impl JsonConfigStore {
             path: dir.join("config.json"),
         }
     }
+
+    /// Keeps a config file this version can't use for the person (`config.<why>-<time>.json`)
+    /// and starts fresh; fails if it can't be moved, so nothing overwrites it.
+    fn set_aside(&self, why: &str, detail: &str) -> Result<Option<AppConfig>, StoreError> {
+        let kept = self
+            .path
+            .with_file_name(format!("config.{why}-{}.json", millis_now()));
+        log::error!("config.json {why} ({detail}); kept as {}", kept.display());
+        fs::rename(&self.path, &kept)
+            .map(|()| None)
+            .map_err(|e| StoreError(format!("{}: {detail}; not moved: {e}", self.path.display())))
+    }
 }
 
 impl ConfigStore for JsonConfigStore {
@@ -382,22 +394,21 @@ impl ConfigStore for JsonConfigStore {
         let bytes = match fs::read(&self.path) {
             Ok(bytes) => bytes,
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
-            Err(e) => return Err(StoreError(format!("{}: {e}", self.path.display()))),
+            // Unreadable (permissions, say): moved aside like a broken file, so the first
+            // save of a fresh start cannot overwrite it.
+            Err(e) => return self.set_aside("unreadable", &e.to_string()),
         };
         match serde_json::from_slice::<ConfigFile>(&bytes) {
+            // Written by a newer version: loading it would drop what this one doesn't know,
+            // and the next save would make that loss permanent.
+            Ok(file) if file.version > VERSION => {
+                self.set_aside("newer", &format!("version {}", file.version))
+            }
             Ok(file) => Ok(Some(AppConfig {
                 accounts: file.accounts.into_iter().filter_map(account_from).collect(),
                 settings: file.settings.into(),
             })),
-            Err(e) => {
-                // Keep the broken file for the person instead of overwriting it.
-                let kept = self
-                    .path
-                    .with_file_name(format!("config.broken-{}.json", millis_now()));
-                log::error!("config.json unreadable ({e}); kept as {}", kept.display());
-                let _ = fs::rename(&self.path, &kept);
-                Ok(None)
-            }
+            Err(e) => self.set_aside("broken", &e.to_string()),
         }
     }
 
@@ -533,6 +544,20 @@ mod tests {
                 .to_string_lossy()
                 .starts_with("config.broken-")
         });
+        assert!(kept);
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn a_newer_versions_config_is_kept_aside_not_rewritten() {
+        let dir = temp_dir("newer");
+        fs::write(dir.join("config.json"), br#"{"version":99,"accounts":[]}"#).unwrap();
+        let store = JsonConfigStore::new(&dir);
+        assert_eq!(store.load().unwrap(), None);
+        let kept = fs::read_dir(&dir)
+            .unwrap()
+            .flatten()
+            .any(|e| e.file_name().to_string_lossy().starts_with("config.newer-"));
         assert!(kept);
         fs::remove_dir_all(dir).unwrap();
     }

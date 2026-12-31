@@ -77,7 +77,10 @@ impl AlertMemory {
             let remaining = window.remaining_percent();
             let slot = key(account, window.group.as_deref(), window.minutes);
             if let Some(previous) = self.windows.get(&slot) {
-                let kind = if level > previous.level {
+                // The last reading judged by today's thresholds: raising the warning line
+                // over a share that didn't move is not a crossing.
+                let was = thresholds.level_of(previous.remaining_percent);
+                let kind = if level > was {
                     Some(if level == Level::Critical {
                         AlertKind::Critical
                     } else {
@@ -172,6 +175,25 @@ mod tests {
 
     const T: Thresholds = Thresholds::DEFAULT;
     const NOW: Timestamp = Timestamp::from_millis(0);
+
+    #[test]
+    fn moving_a_threshold_over_an_unchanged_share_is_silent() {
+        let mut memory = AlertMemory::default();
+        // 35% left: normal at the default 30% warning line.
+        memory.observe(&id(), &snap(65.0, 1_000), T, NOW);
+        let raised = Thresholds::new(40, 10).unwrap();
+        assert!(
+            memory
+                .observe(&id(), &snap(65.0, 1_000), raised, NOW)
+                .is_empty()
+        );
+        // A real crossing of the new line still alerts.
+        memory.observe(&id(), &snap(50.0, 2_000), raised, NOW);
+        assert_eq!(
+            kinds(&memory.observe(&id(), &snap(62.0, 2_000), raised, NOW)),
+            [AlertKind::Warning]
+        );
+    }
 
     #[test]
     fn first_sight_is_silent() {

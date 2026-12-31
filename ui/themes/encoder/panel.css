@@ -47,6 +47,11 @@
   border-bottom: 1px solid var(--rule);
   color: var(--ink-2);
 }
+.next .when {
+  flex: none;
+  margin-left: -3px;
+  white-space: nowrap;
+}
 .lamp {
   width: 7px;
   height: 7px;

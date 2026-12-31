@@ -56,7 +56,9 @@ impl CodexReader {
         let spec = Spec::new(executable).args(["--no-daemon", "app-server", "--stdio"]);
         match account_home {
             Some(home) => spec.env("CODEX_HOME", home),
-            None => spec,
+            // The default account is ~/.codex (see `codex_home`), whatever folder the
+            // environment the app was started from points at.
+            None => spec.env_remove("CODEX_HOME"),
         }
     }
 
@@ -71,20 +73,19 @@ impl CodexReader {
             self.tools.path_env(),
         )
         .map_err(map_process_error)?;
-        within(LIMIT, async {
+        let reply = within(LIMIT, async {
             initialize(&mut session).await?;
-            let reply = call(&mut session, 2, "account/read").await?;
-            Ok(parse_identity(&reply))
+            call(&mut session, 2, "account/read").await
         })
         .await
-        .map_err(map_process_error)
+        .map_err(map_process_error)?;
+        parse_identity(&reply)
     }
 
     async fn live(
         &self,
         executable: &Path,
         account: &Account,
-        with_identity: bool,
     ) -> Result<UsageSnapshot, UsageError> {
         let spec = Self::spec(executable, account.home.as_deref());
         let mut session =
@@ -92,7 +93,7 @@ impl CodexReader {
         let (who, limits) = within(LIMIT, async {
             initialize(&mut session).await?;
             let who = call(&mut session, 2, "account/read").await?;
-            if parse_identity(&who).is_none() {
+            if !matches!(parse_identity(&who), Ok(Some(_))) {
                 return Ok((who, None));
             }
             let limits = call(&mut session, 3, "account/rateLimits/read").await?;
@@ -100,15 +101,15 @@ impl CodexReader {
         })
         .await
         .map_err(map_process_error)?;
-        let identity = parse_identity(&who).ok_or(UsageError::SignedOut)?;
+        let identity = parse_identity(&who)?.ok_or(UsageError::SignedOut)?;
         let limits = limits.ok_or(UsageError::SignedOut)?;
         if let Some(message) = limits["error"]["message"].as_str() {
             return Err(UsageError::Failed(message.chars().take(200).collect()));
         }
         let mut snapshot = parse_rate_limits(&limits["result"], now()).ok_or(UsageError::NoData)?;
-        if with_identity {
-            snapshot.identity = Some(identity);
-        }
+        // `account/read` is asked on every read anyway: keep who it is current, so a folder
+        // signed in again as someone else shows the new e-mail with the new numbers.
+        snapshot.identity = Some(identity);
         Ok(snapshot)
     }
 }
@@ -118,10 +119,10 @@ impl UsageReader for CodexReader {
     async fn read(
         &self,
         account: &Account,
-        with_identity: bool,
+        _with_identity: bool,
     ) -> Result<UsageSnapshot, UsageError> {
         let executable = self.tools.find("codex").ok_or(UsageError::NotInstalled)?;
-        match self.live(&executable, account, with_identity).await {
+        match self.live(&executable, account).await {
             Ok(snapshot) => Ok(snapshot),
             // Signed out, missing CLI: the files would only show old numbers as current.
             Err(error @ (UsageError::SignedOut | UsageError::NotInstalled)) => Err(error),
@@ -166,14 +167,24 @@ async fn call(session: &mut JsonLines, id: u64, method: &str) -> Result<Value, P
     session.until(|v| v["id"] == id).await
 }
 
-/// `account/read` reply → who is signed in, `None` when nobody is.
-fn parse_identity(reply: &Value) -> Option<AccountIdentity> {
-    let account = reply["result"]["account"].as_object()?;
-    Some(AccountIdentity {
-        email: account.get("email").and_then(text),
-        plan: account.get("planType").and_then(text),
-        organization: account.get("workspaceName").and_then(text),
-    })
+/// `account/read` reply → who is signed in, `None` when nobody is (no `account` in the
+/// result). An error reply or no result at all is a failure, not a sign-out: the person
+/// must not be asked to sign in again because the CLI had a problem.
+fn parse_identity(reply: &Value) -> Result<Option<AccountIdentity>, UsageError> {
+    if let Some(message) = reply["error"]["message"].as_str() {
+        return Err(UsageError::Failed(message.chars().take(200).collect()));
+    }
+    match &reply["result"]["account"] {
+        Value::Object(account) => Ok(Some(AccountIdentity {
+            email: account.get("email").and_then(text),
+            plan: account.get("planType").and_then(text),
+            organization: account.get("workspaceName").and_then(text),
+        })),
+        Value::Null if reply["result"].is_object() => Ok(None),
+        _ => Err(UsageError::Failed(
+            "unexpected reply to account/read".into(),
+        )),
+    }
 }
 
 /// `account/rateLimits/read` result → snapshot. The `codex` pool when several are listed.
@@ -343,10 +354,23 @@ mod tests {
         let signed_in = json!({ "result": { "account": {
             "type": "chatgpt", "email": "me@example.com", "planType": "pro", "workspaceName": "Acme"
         }}});
-        let identity = parse_identity(&signed_in).unwrap();
+        let identity = parse_identity(&signed_in).unwrap().unwrap();
         assert_eq!(identity.email.as_deref(), Some("me@example.com"));
         assert_eq!(identity.organization.as_deref(), Some("Acme"));
-        assert!(parse_identity(&json!({ "result": { "account": null } })).is_none());
+        assert_eq!(
+            parse_identity(&json!({ "result": { "account": null } })),
+            Ok(None)
+        );
+        // A protocol error or an odd reply is a failure, never "signed out".
+        let failed = json!({ "error": { "code": -32603, "message": "internal error" } });
+        assert_eq!(
+            parse_identity(&failed),
+            Err(UsageError::Failed("internal error".into()))
+        );
+        assert!(matches!(
+            parse_identity(&json!({ "id": 2 })),
+            Err(UsageError::Failed(_))
+        ));
     }
 
     #[test]

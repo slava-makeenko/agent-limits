@@ -35,11 +35,19 @@ theme. On macOS the core puts the native glass under the panel only in Glass
 └──────────────────────────────────────┘
 ```
 
-- **Second line:** loading / not signed in / CLI not found / no data / error / waiting, or
-  "resets <countdown>" for the headline window; nothing when that window has no reset time.
+- **Second line:** loading / not signed in / CLI not found / no data, or "resets
+  <countdown>" for the headline window; "Couldn't refresh" when the last read failed (the
+  old numbers stay on the bars, dimmed; the reason is in the tooltip); "waiting" once the
+  headline window has reset; nothing when it has no reset time.
 - **Bars:** the headline window's pool (else the first pool), sorted by length, at most two.
   Shown only when the account has numbers. Colour by `tone()`: provider hue, then
-  warning / critical, grey when stale, failed or `!current` ("—").
+  warning / critical, grey when stale, failed or `!current` ("—"). A named pool (an
+  Antigravity model group, a scoped Claude limit) adds its short name after the account
+  name ("Antigravity · Gemini"); the full name is in the tooltip.
+- **Hover / focus:** pointing at a bar, or focusing it with Tab, makes the second line count
+  down that window's reset and sets its period in bold; leaving goes back to the headline.
+  Each bar is a `meter` named "<account> · <pool>, <period>", its value text "N% left,
+  resets in …". The row's tooltip sits on the name, not on the bars.
 - **Signed out:** a "Sign in" button at the row's end; the sign-in card opens under the row.
 - **Footer:** "Updated <time>", refresh, settings. Empty state: one sentence and "Set up".
 

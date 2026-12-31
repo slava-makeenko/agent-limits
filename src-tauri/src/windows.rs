@@ -12,7 +12,8 @@ use tauri::{
 pub const PANEL: &str = "panel";
 pub const SETTINGS: &str = "settings";
 const PANEL_WIDTH: f64 = 320.0;
-const PANEL_MIN_HEIGHT: f64 = 120.0;
+/// Low enough for one glass row and its footer (about 90 px) not to leave empty material.
+const PANEL_MIN_HEIGHT: f64 = 64.0;
 /// When the screen is unknown.
 const PANEL_FALLBACK_MAX_HEIGHT: f64 = 560.0;
 
@@ -25,6 +26,9 @@ pub struct PanelState {
     /// The theme whose window material is in place, so a publish that changes nothing
     /// does not redo it.
     look: Mutex<Option<Theme>>,
+    /// The tray icon the panel was last opened from: a resize places the panel again
+    /// against it, so a panel above a bottom taskbar grows up, not off the screen.
+    anchor: Mutex<Option<Rect>>,
 }
 
 fn panel_state(app: &AppHandle) -> tauri::State<'_, PanelState> {
@@ -60,7 +64,7 @@ pub fn dev_show(app: &AppHandle) {
             #[cfg(target_os = "macos")]
             macos::float_over_full_screen(&window);
             if label == PANEL {
-                place(app, &window, None);
+                place(app, &window, None, None);
             }
             let _ = window.show();
         }
@@ -147,7 +151,11 @@ pub fn show_panel(app: &AppHandle, anchor: Option<Rect>) {
     let Some(panel) = app.get_webview_window(PANEL) else {
         return;
     };
-    place(app, &panel, anchor);
+    *panel_state(app)
+        .anchor
+        .lock()
+        .unwrap_or_else(|p| p.into_inner()) = anchor;
+    place(app, &panel, anchor, None);
     *panel_state(app)
         .shown_at
         .lock()
@@ -174,7 +182,6 @@ pub fn apply_look(app: &AppHandle, theme: Theme) {
     if *look == Some(theme) {
         return;
     }
-    *look = Some(theme);
     #[cfg(target_os = "macos")]
     {
         use tauri::window::{Effect, EffectState, EffectsBuilder};
@@ -185,13 +192,18 @@ pub fn apply_look(app: &AppHandle, theme: Theme) {
                 .radius(GLASS_RADIUS)
                 .build()
         });
-        if let Err(error) = panel.set_effects(effects) {
-            log::warn!("panel material not applied: {error}");
-        }
         // The glass view brings its own edge; the window shadow under it drew a grey square
         // behind the rounded corners. The other themes draw an opaque card and keep it.
-        let _ = panel.set_shadow(theme != Theme::Glass);
+        let applied = panel
+            .set_effects(effects)
+            .and_then(|()| panel.set_shadow(theme != Theme::Glass));
+        if let Err(error) = applied {
+            // Not remembered: the next publish tries again.
+            log::warn!("panel material not applied: {error}");
+            return;
+        }
     }
+    *look = Some(theme);
 }
 
 /// The UI measured its content: the panel window takes that height.
@@ -201,6 +213,14 @@ pub fn fit_panel(app: &AppHandle, height: f64) {
     };
     let height = height.clamp(PANEL_MIN_HEIGHT, max_panel_height(&panel));
     let _ = panel.set_size(tauri::LogicalSize::new(PANEL_WIDTH, height));
+    // A resize keeps the top-left corner; place the panel again for its new height.
+    if panel.is_visible().unwrap_or(false) {
+        let anchor = *panel_state(app)
+            .anchor
+            .lock()
+            .unwrap_or_else(|p| p.into_inner());
+        place(app, &panel, anchor, Some(height));
+    }
 }
 
 /// The panel grows with its content up to its screen's work area, so every account stays
@@ -219,10 +239,12 @@ fn max_panel_height(panel: &WebviewWindow) -> f64 {
 
 /// Under the tray icon (menu bar or a top taskbar), above it (bottom taskbar), inside the
 /// screen's work area. Without an anchor (Linux reports no icon position): top right.
-fn place(app: &AppHandle, panel: &WebviewWindow, anchor: Option<Rect>) {
+/// `height`: the logical height just set, when the window may not report it yet.
+fn place(app: &AppHandle, panel: &WebviewWindow, anchor: Option<Rect>, height: Option<f64>) {
     let scale = panel.scale_factor().unwrap_or(1.0);
     let Ok(size) = panel.outer_size() else { return };
-    let (width, height) = (f64::from(size.width), f64::from(size.height));
+    let width = f64::from(size.width);
+    let height = height.map_or(f64::from(size.height), |height| height * scale);
     let gap = 6.0 * scale;
     let anchor = anchor.map(|rect| {
         (
@@ -262,7 +284,16 @@ fn place(app: &AppHandle, panel: &WebviewWindow, anchor: Option<Rect>) {
     let _ = panel.set_position(PhysicalPosition::new(x.round() as i32, y.round() as i32));
 }
 
-/// Shows the settings window (creates it the first time) on `section`.
+/// `open_settings` for event handlers (menu, a second launch), off their thread: on
+/// Windows, creating a window from a synchronous command or an event handler deadlocks
+/// (WebView2), see `WebviewWindowBuilder::new`.
+pub fn open_settings_soon(app: &AppHandle) {
+    let app = app.clone();
+    std::thread::spawn(move || open_settings(&app, None));
+}
+
+/// Shows the settings window (creates it the first time) on `section`. Not from an event
+/// handler or a synchronous command: use `open_settings_soon` or an async command.
 pub fn open_settings(app: &AppHandle, section: Option<&str>) {
     hide_panel(app);
     if let Some(window) = app.get_webview_window(SETTINGS) {

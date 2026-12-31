@@ -10,6 +10,8 @@
   --fill-strong: rgb(0 0 0 / 0.07);
   --separator: rgb(0 0 0 / 0.1);
   --accent: #007aff;
+  /* System blue deepened under white text: 5.2:1 (the plain blue gives 4.0). */
+  --accent-fill: #0068dd;
   --on-accent: #fff;
   --warning: #c93400;
   --critical: #d70015;
@@ -44,6 +46,7 @@
     --fill-strong: rgb(255 255 255 / 0.1);
     --separator: rgb(255 255 255 / 0.12);
     --accent: #0a84ff;
+    --accent-fill: #0a6fdc;
     --warning: #ff9f0a;
     --critical: #ff6961;
     --success: #30d158;

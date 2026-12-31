@@ -30,6 +30,13 @@ html:not([data-platform="macos"]) .panel {
 .row .line {
   gap: 10px;
 }
+.who {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
 .row .glyph {
   width: 28px;
   height: 28px;
@@ -46,6 +53,11 @@ html:not([data-platform="macos"]) .panel {
 .name {
   font-weight: 600;
   line-height: 17px;
+}
+.name .group {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--label-2);
 }
 .detail {
   font-size: 11px;
@@ -70,15 +82,21 @@ html:not([data-platform="macos"]) .panel {
   flex: none;
   width: 104px;
   display: grid;
-  gap: 3px;
 }
+/* No gap between the bars: one continuous hover zone, so the second line doesn't jump
+   back to the headline on the way from one bar to the other. */
 .bar {
   display: grid;
   grid-template-columns: 22px 1fr 32px;
   align-items: center;
   gap: 6px;
   font-size: 11px;
-  line-height: 14px;
+  line-height: 16px;
+  /* Room for the hover fill and the focus ring without moving the columns. */
+  margin-inline: -4px;
+  padding-inline: 4px;
+  border-radius: 4px;
+  outline: none;
   --bar: var(--hue);
   --ink: var(--hue-ink);
 }
@@ -101,6 +119,12 @@ html:not([data-platform="macos"]) .panel {
 .bar.lead .period {
   color: var(--label);
   font-weight: 600;
+}
+.bar:hover {
+  background: var(--fill);
+}
+.bar:focus-visible {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 50%, transparent);
 }
 .bar .track {
   height: 4px;

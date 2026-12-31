@@ -179,10 +179,11 @@ impl AccountUsage {
             }
         };
         self.error = None;
-        let newer = self
-            .snapshot
-            .as_ref()
-            .is_none_or(|old| fresh.measured_at >= old.measured_at);
+        // An older answer (a CLI's history file) never replaces a newer one, unless the kept
+        // one is from the future: the clock was set back, and it would block every read.
+        let newer = self.snapshot.as_ref().is_none_or(|old| {
+            fresh.measured_at >= old.measured_at || old.measured_at > attempted_at
+        });
         if !newer {
             return None;
         }
@@ -209,6 +210,22 @@ mod tests {
 
     fn at(millis: i64) -> Timestamp {
         Timestamp::from_millis(millis)
+    }
+
+    #[test]
+    fn a_reading_from_the_future_gives_way_after_the_clock_is_set_back() {
+        let snapshot = |measured: i64| UsageSnapshot {
+            windows: vec![UsageWindow::new(None, 300, 1.0, None).unwrap()],
+            measured_at: at(measured),
+            source: SnapshotSource::Live,
+            identity: None,
+        };
+        let mut usage = AccountUsage::default();
+        assert!(usage.record(at(15_000), Ok(snapshot(15_000))).is_some());
+        // An older history answer at the right time is still refused...
+        assert!(usage.record(at(16_000), Ok(snapshot(14_000))).is_none());
+        // ...but after the clock went back to 13 000, the new reading wins.
+        assert!(usage.record(at(13_000), Ok(snapshot(13_000))).is_some());
     }
 
     fn window(minutes: u32, used: f64, reset: Option<i64>) -> UsageWindow {

@@ -42,8 +42,26 @@ struct Entry {
     tooltip: String,
 }
 
+/// Whether the account's number is still worth showing: the last reading of an account
+/// that failed to refresh stays (dimmed); one that is signed out, without its CLI or with
+/// no limits reported no longer stands for anything.
+fn has_number(account: &AccountView) -> bool {
+    !matches!(
+        account.status,
+        StatusDto::SignedOut | StatusDto::NotInstalled | StatusDto::NoData
+    )
+}
+
+/// A reading to trust: refreshed and not out of date.
+fn fresh(account: &AccountView) -> bool {
+    account.status == StatusDto::Ok && !account.stale
+}
+
 fn item(account: &AccountView, initial: Option<char>) -> TrayItem {
-    let headline = account.headline.as_ref().filter(|w| w.current);
+    let headline = account
+        .headline
+        .as_ref()
+        .filter(|w| w.current && has_number(account));
     TrayItem {
         kind: ProviderKind::from_slug(account.kind),
         initial,
@@ -65,11 +83,16 @@ fn tightest(accounts: &[&AccountView], kind: Option<ProviderKind>) -> TrayItem {
         },
         |a| item(a, None),
     );
-    let tightest = accounts
-        .iter()
-        .map(|a| item(a, None))
-        .filter(|i| i.percent.is_some())
-        .min_by_key(|i| i.percent);
+    // Fresh readings first: an old 2% of a failing account must not hide a fresh 40%.
+    let lowest = |pick: &dyn Fn(&AccountView) -> bool| {
+        accounts
+            .iter()
+            .filter(|a| pick(a))
+            .map(|a| item(a, None))
+            .filter(|i| i.percent.is_some())
+            .min_by_key(|i| i.percent)
+    };
+    let tightest = lowest(&fresh).or_else(|| lowest(&|_| true));
     TrayItem {
         kind,
         initial: None,
@@ -122,11 +145,22 @@ fn slots<'a>(visible: &[&'a AccountView]) -> Vec<Slot<'a>> {
         .collect()
 }
 
+/// "Antigravity (Gemini Models): 5 h 76% · 7 d 84%": the pool of the headline window
+/// (the one the icon's number comes from), else the main pool, else the first group.
 fn describe(account: &AccountView, lang: Lang) -> String {
+    let group = account
+        .headline
+        .as_ref()
+        .map(|w| w.group.clone())
+        .or_else(|| {
+            (!account.windows.iter().any(|w| w.group.is_none()))
+                .then(|| account.windows.first().and_then(|w| w.group.clone()))
+        })
+        .flatten();
     let windows: Vec<String> = account
         .windows
         .iter()
-        .filter(|w| w.group.is_none())
+        .filter(|w| w.group == group && has_number(account))
         .map(|w| {
             let value = if w.current {
                 format!("{}%", w.remaining_percent.round())
@@ -141,7 +175,10 @@ fn describe(account: &AccountView, lang: Lang) -> String {
     } else {
         windows.join(" · ")
     };
-    format!("{}: {numbers}", account.label)
+    match group {
+        Some(group) => format!("{} ({group}): {numbers}", account.label),
+        None => format!("{}: {numbers}", account.label),
+    }
 }
 
 /// Two accounts of one provider in the strip get their name's first letter.
@@ -257,13 +294,17 @@ impl TrayManager {
             let _ = app.remove_tray_by_id(gone.as_str());
         }
         let relabel = shown.lang != Some(lang);
+        let mut failed = false;
         for entry in &entries {
             let picture = if cfg!(target_os = "macos") {
                 self.renderer.strip(&entry.items, dark)
             } else {
                 entry.items.first().and_then(|i| self.renderer.badge(i))
             };
-            let Some(picture) = picture else { continue };
+            let Some(picture) = picture else {
+                failed = true;
+                continue;
+            };
             let image = Image::new_owned(picture.rgba, picture.width, picture.height);
             let result = match app.tray_by_id(entry.id.as_str()) {
                 Some(tray) => tray
@@ -288,12 +329,15 @@ impl TrayManager {
                 }),
             };
             if let Err(error) = result {
+                failed = true;
                 log::warn!("tray entry {} not updated: {error}", entry.id);
             }
         }
         shown.ids = wanted;
-        shown.signature = signature;
-        shown.lang = Some(lang);
+        // A failed entry leaves the signature unset, so the next publish (within a minute)
+        // tries again instead of taking the tray for done.
+        shown.signature = if failed { String::new() } else { signature };
+        shown.lang = (!failed).then_some(lang).or(shown.lang);
     }
 }
 
@@ -381,6 +425,38 @@ mod tests {
             ]
         );
         assert_eq!(slots[0].accounts.len(), 3);
+    }
+
+    #[test]
+    fn a_fresh_reading_beats_an_old_lower_one() {
+        let mut failing = account("a", "codex", "work", 2.0);
+        failing.status = StatusDto::Error;
+        let fine = account("b", "codex", "personal", 40.0);
+        let item = tightest(&[&failing, &fine], None);
+        assert_eq!(item.percent, Some(40));
+        // With nothing fresh, the last reading still shows, dimmed.
+        let item = tightest(&[&failing], None);
+        assert_eq!((item.percent, item.dim), (Some(2), true));
+    }
+
+    #[test]
+    fn a_signed_out_account_drops_its_old_number() {
+        let mut out = account("a", "codex", "work", 12.0);
+        out.status = StatusDto::SignedOut;
+        assert_eq!(item(&out, None).percent, None);
+        assert_eq!(describe(&out, Lang::En), "work: —");
+    }
+
+    #[test]
+    fn the_tooltip_names_the_pool_of_a_grouped_account() {
+        let mut grouped = account("a", "antigravity", "Antigravity", 76.0);
+        for window in grouped.windows.iter_mut().chain(grouped.headline.as_mut()) {
+            window.group = Some("Gemini Models".into());
+        }
+        assert_eq!(
+            describe(&grouped, Lang::En),
+            "Antigravity (Gemini Models): 5 h 76%"
+        );
     }
 
     #[test]

@@ -67,8 +67,10 @@ pub fn fit_panel(app: AppHandle, height: f64) {
     }
 }
 
+/// Async: Tauri runs it off the main thread, where creating a window can't deadlock on
+/// Windows (see `windows::open_settings_soon`).
 #[tauri::command]
-pub fn open_settings(app: AppHandle, section: Option<String>) {
+pub async fn open_settings(app: AppHandle, section: Option<String>) {
     let section = section.filter(|s| matches!(s.as_str(), "accounts" | "general" | "about"));
     windows::open_settings(&app, section.as_deref());
 }

@@ -57,7 +57,9 @@ impl ClaudeReader {
         let spec = Spec::new(executable).env_remove("CLAUDECODE");
         match account_home {
             Some(home) => spec.env("CLAUDE_CONFIG_DIR", home),
-            None => spec,
+            // The default account is ~/.claude (see `claude_home`), whatever folder the
+            // environment the app was started from points at.
+            None => spec.env_remove("CLAUDE_CONFIG_DIR"),
         }
     }
 

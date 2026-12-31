@@ -14,6 +14,10 @@
   --success: #168046;
   --claude: #d97757;
   --antigravity: #4c8df6;
+  /* The same hues deepened for the small percentages on white: 4.5:1 and up. */
+  --warning-ink: #946300;
+  --claude-ink: #b4532f;
+  --antigravity-ink: #2766d6;
   --shadow: 0 5px 16px #15203312;
 }
 @media (prefers-color-scheme: dark) {
@@ -29,6 +33,9 @@
     --warning: #e5a50a;
     --critical: #f2666a;
     --success: #66ce94;
+    --warning-ink: var(--warning);
+    --claude-ink: var(--claude);
+    --antigravity-ink: var(--antigravity);
     --shadow: 0 5px 16px #0002;
   }
 }

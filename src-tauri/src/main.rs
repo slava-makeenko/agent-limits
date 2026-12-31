@@ -75,7 +75,7 @@ fn main() {
     let app = tauri::Builder::default()
         // First: a second launch only brings the settings forward.
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
-            windows::open_settings(app, None);
+            windows::open_settings_soon(app);
         }))
         .plugin(
             tauri_plugin_log::Builder::new()
@@ -143,7 +143,7 @@ fn main() {
                     service.refresh_all(RefreshMode::Force).await
                 });
             }
-            tray::MENU_SETTINGS => windows::open_settings(app, None),
+            tray::MENU_SETTINGS => windows::open_settings_soon(app),
             tray::MENU_QUIT => app.exit(0),
             _ => {}
         })

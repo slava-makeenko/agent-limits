@@ -15,6 +15,14 @@ import { Meters, StatusNotice, type PanelView } from "../parts";
 export function EncoderLayout(props: PanelView) {
   const { backend, run } = props.session;
   const next = createMemo(() => nextEvent(props.accounts(), props.now()));
+  type Event = NonNullable<ReturnType<typeof nextEvent>>;
+  const name = (event: Event) =>
+    [event.account.label, event.window.group].filter(Boolean).join(" · ");
+  const when = (event: Event) =>
+    t("nextReset", {
+      period: period(event.window.minutes),
+      when: countdown(event.window.resetsAt, props.now()),
+    });
   const plated = createMemo(() => lowest(props.accounts(), props.now()));
   return (
     <>
@@ -36,15 +44,11 @@ export function EncoderLayout(props: PanelView) {
       </header>
       <Show when={next()}>
         {(event) => (
-          <p class="next line">
+          <p class="next line" title={`${name(event())}: ${when(event())}`}>
             <span class={`lamp ${event().window.level}`} aria-hidden="true" />
-            <span class="truncate">
-              {t("nextReset", {
-                name: [event().account.label, event().window.group].filter(Boolean).join(" · "),
-                period: period(event().window.minutes),
-                when: countdown(event().window.resetsAt, props.now()),
-              })}
-            </span>
+            {/* The name gives way; the period and the countdown never do. */}
+            <span class="truncate">{name(event())}:</span>
+            <span class="when">{when(event())}</span>
           </p>
         )}
       </Show>

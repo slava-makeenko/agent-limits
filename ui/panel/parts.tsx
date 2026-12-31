@@ -1,4 +1,4 @@
-import { createMemo, For, Match, Show, Switch, type JSX } from "solid-js";
+import { createMemo, Index, Match, Show, Switch, type JSX } from "solid-js";
 import type { AccountView, WindowView } from "../api";
 import type { Session } from "../App";
 import { countdown, installHint, period } from "../format";
@@ -71,23 +71,30 @@ export function StatusNotice(props: {
 /** The 5 h / 7 d meters of each pool; `scale` adds the printed quartile scale. */
 export function Meters(props: { account: AccountView; now: number; scale?: boolean }) {
   const groups = createMemo(() => pools(props.account.windows));
+  // Index, not For: the state is rebuilt on every update, and keeping each meter's element
+  // by position is what lets its bar sweep to the new value.
   return (
-    <For each={groups()}>
-      {([group, windows]) => (
+    <Index each={groups()}>
+      {(pool) => (
         <div class="pool">
-          <Show when={group !== null}>
-            <div class="group truncate">{group}</div>
+          <Show when={pool()[0] !== null}>
+            <div class="group truncate">{pool()[0]}</div>
           </Show>
           <div class="meters">
-            <For each={windows}>
+            <Index each={pool()[1]}>
               {(window) => (
-                <Meter account={props.account} window={window} now={props.now} scale={props.scale} />
+                <Meter
+                  account={props.account}
+                  window={window()}
+                  now={props.now}
+                  scale={props.scale}
+                />
               )}
-            </For>
+            </Index>
           </div>
         </div>
       )}
-    </For>
+    </Index>
   );
 }
 

@@ -62,9 +62,13 @@ fn spec(kind: ProviderKind, executable: std::path::PathBuf, account: &Account) -
         ProviderKind::Claude => spec.args(["auth", "login", "--claudeai"]),
         ProviderKind::Antigravity => spec.arg("login"),
     };
+    // The default account signs in to the default folder, as it is read from (see the
+    // readers' specs).
     match (&account.home, kind) {
         (Some(home), ProviderKind::Codex) => spec.env("CODEX_HOME", home),
         (Some(home), ProviderKind::Claude) => spec.env("CLAUDE_CONFIG_DIR", home),
+        (None, ProviderKind::Codex) => spec.env_remove("CODEX_HOME"),
+        (None, ProviderKind::Claude) => spec.env_remove("CLAUDE_CONFIG_DIR"),
         _ => spec,
     }
 }

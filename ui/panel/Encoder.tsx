@@ -61,12 +61,17 @@ export function Encoder(props: { account: AccountView; now: number; plate: boole
   const level = () => window()?.level ?? "normal";
   const shown = () => (window() ? String(Math.round(value())) : "—");
   return (
+    // One class string: Solid's classList and a changing class attribute overwrite each other.
     <figure
-      class={`encoder ${props.account.kind} ${level()}`}
-      classList={{
-        dim: props.account.stale || props.account.status === "error" || !window(),
-        "no-reading": !window(),
-      }}
+      class={[
+        "encoder",
+        props.account.kind,
+        level(),
+        (props.account.stale || props.account.status === "error" || !window()) && "dim",
+        !window() && "no-reading",
+      ]
+        .filter(Boolean)
+        .join(" ")}
       aria-label={`${props.account.label}: ${window() ? t("remaining", { percent: shown() }) : "—"}`}
     >
       <Dial value={value()} />

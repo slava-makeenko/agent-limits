@@ -64,14 +64,19 @@ export function nextEvent(accounts: AccountView[], now: number) {
   return next;
 }
 
-/** The account whose encoder sits on the reversed plate: the lowest share left, if any differ. */
+/**
+ * The account whose encoder sits on the reversed plate: the single lowest number shown.
+ * None on a tie (by the rounded numbers on screen), with fewer than two fresh readings, or
+ * when the lowest is stale or failed.
+ */
 export function lowest(accounts: AccountView[], now: number) {
   const shown = accounts
+    .filter((account) => !account.stale && account.status !== "error")
     .map((account) => ({ id: account.id, window: headline(account, now) }))
-    .filter((item) => item.window);
+    .filter((item) => item.window)
+    .map((item) => ({ id: item.id, value: Math.round(item.window!.remainingPercent) }));
   if (shown.length < 2) return null;
-  const values = shown.map((item) => item.window!.remainingPercent);
-  const min = Math.min(...values);
-  if (min === Math.max(...values)) return null;
-  return shown.find((item) => item.window!.remainingPercent === min)!.id;
+  const min = Math.min(...shown.map((item) => item.value));
+  const at = shown.filter((item) => item.value === min);
+  return at.length === 1 ? at[0]!.id : null;
 }

@@ -39,7 +39,7 @@ The CLIs you want to watch must be installed and on your `PATH`.
 
 ## Build from source
 
-You need Rust 1.88+, Node 20+ and the
+You need Rust 1.92+, Node 22.12+ and the
 [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) for your system.
 
 ```sh

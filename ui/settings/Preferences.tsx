@@ -52,11 +52,17 @@ function sameSettings(a: Settings, b: Settings) {
   return JSON.stringify(stable(a)) === JSON.stringify(stable(b));
 }
 
+/**
+ * The last edit the core hasn't shown back yet, and the queue that sends edits in order.
+ * Module-wide, not per component: switching tabs re-creates the General tab, and a fresh
+ * copy must not start from the old settings and undo an edit still on its way.
+ */
+const [pending, setPending] = createSignal<Settings>();
+let saving = Promise.resolve();
+
 export function Preferences(props: { session: Session; validity?: (valid: boolean) => void }) {
   const { state, backend, run } = props.session;
-  const [pending, setPending] = createSignal<Settings>();
   const settings = () => pending() ?? state().settings;
-  let saving = Promise.resolve();
   const [warning, setWarning] = createSignal(settings().warningThreshold);
   const [critical, setCritical] = createSignal(settings().criticalThreshold);
   const valid = () =>

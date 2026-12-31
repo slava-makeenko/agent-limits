@@ -5,6 +5,8 @@ import { t } from "../i18n";
 
 export function AccountName(props: { account: AccountView; session: Session }) {
   const [editing, setEditing] = createSignal(false);
+  /** Enter or Esc ended the edit: the name button takes the focus back. */
+  let refocus = false;
   const rename = () => t("rename", { name: props.account.label });
   function handleKey(event: KeyboardEvent & { currentTarget: HTMLInputElement }) {
     if (event.isComposing || !["Enter", "Escape"].includes(event.key)) return;
@@ -18,13 +20,23 @@ export function AccountName(props: { account: AccountView; session: Session }) {
         ),
       );
     }
+    refocus = true;
     setEditing(false);
   }
   return (
     <Show
       when={editing()}
       fallback={
-        <button class="label truncate" aria-label={rename()} onClick={() => setEditing(true)}>
+        <button
+          class="label truncate"
+          aria-label={rename()}
+          onClick={() => setEditing(true)}
+          ref={(button) => {
+            if (!refocus) return;
+            refocus = false;
+            queueMicrotask(() => button.focus());
+          }}
+        >
           {props.account.label}
         </button>
       }

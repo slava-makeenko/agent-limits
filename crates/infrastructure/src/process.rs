@@ -156,11 +156,17 @@ pub async fn run(spec: &Spec, path_env: &OsStr, limit: Duration) -> Result<Outpu
     let mut stdout = child.stdout.take().ok_or(ProcessError::Exited)?;
     let work = async {
         let mut buffer = Vec::new();
+        // One byte past the limit tells "too much" from "exactly the limit". Past it, stop:
+        // waiting would leave a child that keeps writing blocked on a full pipe until the
+        // timeout, and the answer is unusable anyway.
         (&mut stdout)
-            .take(MAX_OUTPUT)
+            .take(MAX_OUTPUT + 1)
             .read_to_end(&mut buffer)
             .await
             .map_err(ProcessError::Io)?;
+        if buffer.len() as u64 > MAX_OUTPUT {
+            return Err(ProcessError::LineTooLong);
+        }
         let status = child.wait().await.map_err(ProcessError::Io)?;
         Ok::<_, ProcessError>(Output {
             code: status.code(),
@@ -168,7 +174,11 @@ pub async fn run(spec: &Spec, path_env: &OsStr, limit: Duration) -> Result<Outpu
         })
     };
     match tokio::time::timeout(limit, work).await {
-        Ok(result) => result,
+        Ok(Ok(output)) => Ok(output),
+        Ok(Err(error)) => {
+            terminate(&mut child);
+            Err(error)
+        }
         Err(_) => {
             terminate(&mut child);
             Err(ProcessError::Timeout)

@@ -63,14 +63,18 @@ it("names the soonest reset of a low window first, else the soonest reset", () =
   expect(nextEvent([{ ...two, stale: true }], 0)).toBeNull();
 });
 
-it("puts the plate on the single lowest number, never on a tie of all", () => {
+it("puts the plate on the single lowest number, never on a tie", () => {
   const accounts = initialState("default").accounts.filter((a) => a.windows.length);
   const at = (percent: number, account: (typeof accounts)[number]) => {
     const window = { ...account.windows[0]!, remainingPercent: percent, resetsAt: null };
     return { ...account, windows: [window], headline: window };
   };
-  const [x, y] = accounts;
+  const [x, y, z] = accounts;
   expect(lowest([at(40, x!), at(20, y!)], 0)).toBe(y!.id);
   expect(lowest([at(50, x!), at(50, y!)], 0)).toBeNull();
   expect(lowest([at(50, x!)], 0)).toBeNull();
+  // A tie at the bottom, by the numbers on screen.
+  expect(lowest([at(20, x!), at(20.4, y!), at(80, z!)], 0)).toBeNull();
+  // A stale reading never takes the plate.
+  expect(lowest([{ ...at(10, x!), stale: true }, at(30, y!), at(80, z!)], 0)).toBe(y!.id);
 });
